@@ -3,6 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 
+// File-level colors (consistent across app)
+const Color primaryTeal   = Color(0xFF147D73);
+const Color accentOrange  = Color(0xFFF59E0B);
+const Color bgLight       = Color(0xFFF8FAFC);
+const Color textDark      = Color(0xFF1E293B);
+const Color textGray      = Color(0xFF64748B);
+
 class SalonReviewsPage extends StatefulWidget {
   final int salonId;
   final String salonName;
@@ -30,7 +37,6 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
 
   Future<void> _fetchReviews() async {
     try {
-      // Fetch reviews and join with profiles to get user names/avatars
       final response = await Supabase.instance.client
           .from('reviews')
           .select('*, profiles(full_name)')
@@ -39,7 +45,6 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
 
       final data = List<Map<String, dynamic>>.from(response);
 
-      // Calculate Average
       double total = 0;
       if (data.isNotEmpty) {
         for (var r in data) {
@@ -60,13 +65,12 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
     }
   }
 
-  // NOTE: This method is kept in case you want to re-enable it later,
-  // but it is not currently connected to any button.
   void _showAddReviewSheet() {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Please login to write a review")));
+        const SnackBar(content: Text("Please login to write a review")),
+      );
       return;
     }
 
@@ -84,29 +88,51 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgLight,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: const BackButton(color: Colors.black),
-        title: Text("Reviews", style: GoogleFonts.poppins(color: Colors.black, fontWeight: FontWeight.bold)),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: textDark),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          "Reviews",
+          style: GoogleFonts.poppins(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textDark,
+          ),
+        ),
+        centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.orange))
+          ? const Center(child: CircularProgressIndicator(color: primaryTeal))
           : Column(
         children: [
-          // Header Stats
+          // Header: Average Rating
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   _averageRating.toStringAsFixed(1),
-                  style: GoogleFonts.poppins(fontSize: 48, fontWeight: FontWeight.bold, color: Colors.black),
+                  style: GoogleFonts.poppins(
+                    fontSize: 48,
+                    fontWeight: FontWeight.w700,
+                    color: primaryTeal,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Column(
@@ -115,16 +141,21 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
                     Row(
                       children: List.generate(5, (index) {
                         return Icon(
-                          index < _averageRating.round() ? Icons.star : Icons.star_border,
-                          color: Colors.amber,
-                          size: 20,
+                          index < _averageRating.round()
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          color: accentOrange,
+                          size: 24,
                         );
                       }),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       "Based on ${_reviews.length} reviews",
-                      style: GoogleFonts.poppins(color: Colors.grey),
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: textGray,
+                      ),
                     ),
                   ],
                 ),
@@ -132,80 +163,148 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
             ),
           ),
 
-          // Review List
           Expanded(
             child: _reviews.isEmpty
                 ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.rate_review_outlined, size: 60, color: Colors.grey[300]),
-                  const SizedBox(height: 10),
-                  Text("No reviews yet", style: GoogleFonts.poppins(color: Colors.grey)),
+                  Icon(
+                    Icons.rate_review_outlined,
+                    size: 90,
+                    color: textGray.withOpacity(0.4),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    "No reviews yet",
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      color: textGray,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    "Be the first to share your experience!",
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: textGray.withOpacity(0.8),
+                    ),
+                  ),
                 ],
               ),
             )
                 : ListView.separated(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               itemCount: _reviews.length,
-              separatorBuilder: (context, index) => const Divider(height: 30),
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final review = _reviews[index];
                 final profile = review['profiles'] ?? {};
                 final name = profile['full_name'] ?? 'Anonymous';
                 final date = DateTime.parse(review['created_at']);
-                final rating = review['rating'] as int;
+                final rating = review['rating'] as num;
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: Colors.orange.withOpacity(0.1),
-                          radius: 18,
-                          child: Text(name[0].toUpperCase(), style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
-                              Text(DateFormat('MMM d, yyyy').format(date), style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey)),
-                            ],
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: primaryTeal.withOpacity(0.12),
+                            child: Text(
+                              name[0].toUpperCase(),
+                              style: GoogleFonts.poppins(
+                                color: primaryTeal,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
+                            ),
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.green[50],
-                            borderRadius: BorderRadius.circular(8),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: textDark,
+                                  ),
+                                ),
+                                Text(
+                                  DateFormat('MMM d, yyyy').format(date),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    color: textGray,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              Text("$rating", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                              const Icon(Icons.star, size: 14, color: Colors.green),
-                            ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: accentOrange.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Text(
+                                  rating.toStringAsFixed(1),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: accentOrange,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(Icons.star_rounded, color: accentOrange, size: 18),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (review['comment'] != null && review['comment'].toString().isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          review['comment'].toString(),
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            height: 1.5,
+                            color: textDark,
                           ),
                         ),
                       ],
-                    ),
-                    if (review['comment'] != null && review['comment'].isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        review['comment'],
-                        style: GoogleFonts.poppins(color: Colors.black87, height: 1.5),
-                      ),
-                    ]
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
           ),
         ],
       ),
-      // REMOVED: floatingActionButton block
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddReviewSheet,
+        backgroundColor: primaryTeal,
+        child: const Icon(Icons.rate_review_rounded, color: Colors.white),
+      ),
     );
   }
 }
@@ -214,7 +313,10 @@ class _AddReviewSheet extends StatefulWidget {
   final int salonId;
   final VoidCallback onReviewAdded;
 
-  const _AddReviewSheet({required this.salonId, required this.onReviewAdded});
+  const _AddReviewSheet({
+    required this.salonId,
+    required this.onReviewAdded,
+  });
 
   @override
   State<_AddReviewSheet> createState() => _AddReviewSheetState();
@@ -227,7 +329,9 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
 
   Future<void> _submitReview() async {
     if (_selectedRating == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please select a star rating")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please select a star rating")),
+      );
       return;
     }
 
@@ -244,17 +348,26 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
       });
 
       if (mounted) {
-        Navigator.pop(context); // Close sheet
-        widget.onReviewAdded(); // Refresh parent list
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Review submitted!"), backgroundColor: Colors.green));
+        Navigator.pop(context);
+        widget.onReviewAdded();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text("Review submitted!"),
+            backgroundColor: primaryTeal,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
         if (e.toString().contains("unique_user_salon_review")) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("You have already reviewed this salon.")));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("You have already reviewed this salon.")),
+          );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Error: $e")),
+          );
         }
       }
     }
@@ -262,65 +375,112 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-          ),
-          const SizedBox(height: 20),
-          Text("Rate your experience", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 20),
+    final size = MediaQuery.of(context).size;
+    final width = size.width;
 
-          // Star Picker
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(5, (index) {
-              return IconButton(
-                onPressed: () => setState(() => _selectedRating = index + 1),
-                icon: Icon(
-                  index < _selectedRating ? Icons.star : Icons.star_border,
-                  color: Colors.amber,
-                  size: 40,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 50,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
-              );
-            }),
-          ),
-
-          const SizedBox(height: 20),
-          TextField(
-            controller: _commentCtrl,
-            maxLines: 3,
-            decoration: InputDecoration(
-              hintText: "Share your experience (optional)",
-              filled: true,
-              fillColor: Colors.grey[100],
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _isSubmitting ? null : _submitReview,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: _isSubmitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : Text("Submit Review", style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold)),
-            ),
+              const SizedBox(height: 24),
+
+              Text(
+                "Rate your experience",
+                style: GoogleFonts.poppins(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Star rating picker
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  return IconButton(
+                    onPressed: () => setState(() => _selectedRating = index + 1),
+                    icon: Icon(
+                      index < _selectedRating ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: accentOrange,
+                      size: 40,
+                    ),
+                  );
+                }),
+              ),
+
+              const SizedBox(height: 24),
+
+              TextField(
+                controller: _commentCtrl,
+                maxLines: 4,
+                style: GoogleFonts.poppins(fontSize: 15, color: textDark),
+                decoration: InputDecoration(
+                  hintText: "Share your experience (optional)",
+                  hintStyle: GoogleFonts.poppins(color: textGray, fontSize: 15),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.all(16),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: _isSubmitting ? null : _submitReview,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryTeal,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.5,
+                    ),
+                  )
+                      : Text(
+                    "Submit Review",
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'home_page.dart';
+import 'main.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -11,68 +12,143 @@ class ResetPasswordPage extends StatefulWidget {
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
+  // Colors shared by user
+  final Color primaryTeal = const Color(0xFF147D73);
+  final Color bgLight = const Color(0xFFF8FAFC);
+  final Color textDark = const Color(0xFF1E293B);
+  final Color textGray = const Color(0xFF64748B);
+
   final _passCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _isLoading = false;
 
   Future<void> _updatePassword() async {
     if (_passCtrl.text != _confirmCtrl.text) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Passwords don't match")));
+      _showSnack("Passwords don't match", isError: true);
       return;
     }
     if (_passCtrl.text.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Password must be 6+ characters")));
+      _showSnack("Password must be 6+ characters", isError: true);
       return;
     }
 
     setState(() => _isLoading = true);
     try {
-      await Supabase.instance.client.auth.updateUser(UserAttributes(password: _passCtrl.text));
+      await Supabase.instance.client.auth
+          .updateUser(UserAttributes(password: _passCtrl.text));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Password updated successfully!"), backgroundColor: Colors.green),
-      );
-      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const HomePage()), (r) => false);
+      _showSnack("Password updated successfully!", isError: false);
+
+      Navigator.pushAndRemoveUntil(context,
+          MaterialPageRoute(builder: (_) => const AuthWrapper()), (r) => false);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+      _showSnack("Error: $e", isError: true);
     } finally {
-      if(mounted){
+      if (mounted) {
         setState(() => _isLoading = false);
       }
     }
   }
 
+  void _showSnack(String msg, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg, style: GoogleFonts.poppins()),
+      backgroundColor: isError ? Colors.redAccent : Colors.green,
+      behavior: SnackBarBehavior.floating,
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final bool isDesktop = size.width > 600;
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, leading: const BackButton(color: Colors.black)),
-      body: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          children: [
-            const Spacer(),
-            Image.asset('assets/images/reset_success.png', height: 200),
-            const SizedBox(height: 40),
-            Text("Create New Password", style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black)),
-            const SizedBox(height: 40),
-            _PasswordField(controller: _passCtrl, hint: "New Password"),
-            const SizedBox(height: 20),
-            _PasswordField(controller: _confirmCtrl, hint: "Confirm Password"),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 60,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _updatePassword,
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF6B00), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text("Update Password", style: GoogleFonts.poppins(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w600)),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: BackButton(color: textDark),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/images/reset_success.png',
+                      height: isDesktop ? 250 : size.height * 0.22,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                        Icons.lock_open_rounded,
+                        size: 100,
+                        color: primaryTeal.withOpacity(0.2),
+                      ),
+                    ),
+                    SizedBox(height: size.height * 0.04),
+                    Text(
+                      "Create New Password",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                          fontSize: isDesktop ? 32 : 28,
+                          fontWeight: FontWeight.bold,
+                          color: textDark,
+                          height: 1.2),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "Your new password must be different from previously used passwords.",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                          fontSize: 14, color: textGray),
+                    ),
+                    SizedBox(height: size.height * 0.04),
+                    _PasswordField(
+                      controller: _passCtrl,
+                      hint: "New Password",
+                      primaryColor: primaryTeal,
+                      textDark: textDark,
+                    ),
+                    const SizedBox(height: 20),
+                    _PasswordField(
+                      controller: _confirmCtrl,
+                      hint: "Confirm Password",
+                      primaryColor: primaryTeal,
+                      textDark: textDark,
+                    ),
+                    SizedBox(height: size.height * 0.05),
+                    SizedBox(
+                      width: double.infinity,
+                      height: isDesktop ? 65 : 60,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _updatePassword,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryTeal,
+                          elevation: 4,
+                          shadowColor: primaryTeal.withOpacity(0.4),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                        ),
+                        child: _isLoading
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : Text("Update Password",
+                            style: GoogleFonts.poppins(
+                                fontSize: isDesktop ? 20 : 18,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 40),
-          ],
+          ),
         ),
       ),
     );
@@ -82,8 +158,18 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 class _PasswordField extends StatefulWidget {
   final TextEditingController controller;
   final String hint;
-  const _PasswordField({required this.controller, required this.hint});
-  @override State<_PasswordField> createState() => _PasswordFieldState();
+  final Color primaryColor;
+  final Color textDark;
+
+  const _PasswordField({
+    required this.controller,
+    required this.hint,
+    required this.primaryColor,
+    required this.textDark,
+  });
+
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
 }
 
 class _PasswordFieldState extends State<_PasswordField> {
@@ -93,18 +179,25 @@ class _PasswordFieldState extends State<_PasswordField> {
     return TextField(
       controller: widget.controller,
       obscureText: _obscure,
-      style: const TextStyle(color: Colors.black),
+      style: GoogleFonts.poppins(color: widget.textDark, fontSize: 16),
       decoration: InputDecoration(
-        hintText: widget.hint,
-        hintStyle: const TextStyle(color: Colors.black38),
-        prefixIcon: const Icon(Icons.lock_outline, color: Colors.black54),
+        labelText: widget.hint,
+        labelStyle: const TextStyle(color: Colors.grey),
+        prefixIcon: Icon(Icons.lock_outline, color: widget.primaryColor),
         suffixIcon: IconButton(
-          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: Colors.black54),
+          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
+              color: Colors.grey),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),
         filled: true,
-        fillColor: Colors.grey[200],
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+        fillColor: Colors.white,
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: Colors.grey[300]!)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: widget.primaryColor, width: 2)),
+        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
       ),
     );
   }

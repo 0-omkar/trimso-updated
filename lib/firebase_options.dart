@@ -41,18 +41,18 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCA5PApJrJOqMN-toLSZXOsZGhGsSYBsUc',
-    appId: '1:294768462523:web:2e85354253c08707f7b79e',
+    apiKey: 'AIzaSyBRW_VW_TJE-da64qRsRyeWCo_Sp_rnFEI',
+    appId: '1:294768462523:web:999eb582b4e4d542f7b79e',
     messagingSenderId: '294768462523',
     projectId: 'barber-app-d342a',
     authDomain: 'barber-app-d342a.firebaseapp.com',
     storageBucket: 'barber-app-d342a.firebasestorage.app',
-    measurementId: 'G-M468KF89HE',
+    measurementId: 'G-CKWKZBE8Y9',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAjz39I37hd2OIpbh8qX55hDD_KTVmi0X0',
-    appId: '1:294768462523:android:5043998cdbdbaf0ff7b79e',
+    appId: '1:294768462523:android:8bc190deba2d49ccf7b79e',
     messagingSenderId: '294768462523',
     projectId: 'barber-app-d342a',
     storageBucket: 'barber-app-d342a.firebasestorage.app',
@@ -60,30 +60,32 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAeqzdyl112JBdWeaeImFp3wx2p2UyrYcc',
-    appId: '1:294768462523:ios:cd3d075bf45912def7b79e',
+    appId: '1:294768462523:ios:dd6b265a76baab8df7b79e',
     messagingSenderId: '294768462523',
     projectId: 'barber-app-d342a',
     storageBucket: 'barber-app-d342a.firebasestorage.app',
+    androidClientId: '294768462523-5rqog6m47niq6u0d5qgs74gvsvivgbah.apps.googleusercontent.com',
     iosBundleId: 'com.example.test1',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAeqzdyl112JBdWeaeImFp3wx2p2UyrYcc',
-    appId: '1:294768462523:ios:cd3d075bf45912def7b79e',
+    appId: '1:294768462523:ios:dd6b265a76baab8df7b79e',
     messagingSenderId: '294768462523',
     projectId: 'barber-app-d342a',
     storageBucket: 'barber-app-d342a.firebasestorage.app',
+    androidClientId: '294768462523-5rqog6m47niq6u0d5qgs74gvsvivgbah.apps.googleusercontent.com',
     iosBundleId: 'com.example.test1',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyCA5PApJrJOqMN-toLSZXOsZGhGsSYBsUc',
-    appId: '1:294768462523:web:f414125bc97f456af7b79e',
+    apiKey: 'AIzaSyBRW_VW_TJE-da64qRsRyeWCo_Sp_rnFEI',
+    appId: '1:294768462523:web:a90a63361a80674af7b79e',
     messagingSenderId: '294768462523',
     projectId: 'barber-app-d342a',
     authDomain: 'barber-app-d342a.firebaseapp.com',
     storageBucket: 'barber-app-d342a.firebasestorage.app',
-    measurementId: 'G-B5Y7PXGCBN',
+    measurementId: 'G-5ZTEKPC3YF',
   );
 
 }

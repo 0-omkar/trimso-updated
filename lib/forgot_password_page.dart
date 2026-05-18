@@ -1,7 +1,9 @@
-// lib/pages/forgot_password_page.dart
+// lib/forgot_password_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'reset_password_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -10,223 +12,361 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
+  // Colors shared by user
+  final Color primaryTeal = const Color(0xFF147D73);
+  final Color accentOrange = const Color(0xFFF59E0B);
+  final Color bgLight = const Color(0xFFF8FAFC);
+  final Color textDark = const Color(0xFF1E293B);
+  final Color textGray = const Color(0xFF64748B);
+
+  // Controllers
   final _emailCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
 
+  // State
   bool _loading = false;
-  bool _isPhoneMode = false;
   bool _otpSent = false;
 
-  Future<void> _sendResetLink() async {
-    final email = _emailCtrl.text.trim();
-    if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please enter your email")));
-      return;
-    }
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _otpCtrl.dispose();
+    super.dispose();
+  }
 
-    setState(() => _loading = true);
+  // ------------------------------------------------------------------------
+  // 1. DATABASE CHECK (Email Only)
+  // ------------------------------------------------------------------------
+  Future<bool> _checkUserExists(String email) async {
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(
-        email,
-        redirectTo: 'io.supabase.flutter://reset-password', // Direct parameter
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Check $email for reset link"), backgroundColor: Colors.green),
-      );
+      final result = await Supabase.instance.client
+          .from('profiles')
+          .select('id')
+          .eq('email', email);
+
+      if (result.isEmpty) {
+        if (!mounted) return false;
+        _showSnack("User not found. Please register first.", isError: true);
+        return false;
+      }
+      return true;
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
-    } finally {
-      setState(() => _loading = false);
+      debugPrint("DB Check skipped/failed: $e");
+      return true; // Fallback
     }
   }
 
-  Future<void> _sendPhoneOtp() async {
-    final phone = _phoneCtrl.text.trim();
-    if (phone.isEmpty || phone.length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Enter valid phone number")));
+  // ------------------------------------------------------------------------
+  // 2. SEND OTP (Email Only)
+  // ------------------------------------------------------------------------
+  Future<void> _sendOtp() async {
+    final email = _emailCtrl.text.trim();
+
+    if (email.isEmpty) {
+      _showSnack("Please enter your email", isError: true);
       return;
     }
 
     setState(() => _loading = true);
+
+    bool exists = await _checkUserExists(email);
+    if (!exists) {
+      setState(() => _loading = false);
+      return;
+    }
+
     try {
       await Supabase.instance.client.auth.signInWithOtp(
-        phone: phone,
-        emailRedirectTo: 'io.supabase.flutter://reset-password', // Direct parameter for redirect (works for phone too)
-        channel: OtpChannel.sms, // Explicitly use SMS
+        email: email,
+        shouldCreateUser: false,
       );
+
       if (!mounted) return;
-      setState(() => _otpSent = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("OTP sent to $phone"), backgroundColor: Colors.green),
-      );
+      setState(() {
+        _otpSent = true;
+        _otpCtrl.clear();
+      });
+      _showSnack("Code sent! Check your inbox.", isError: false);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+      _showSnack("Error: $e", isError: true);
     } finally {
       setState(() => _loading = false);
     }
   }
 
-  Future<void> _verifyOtpAndRecover() async {
-    final phone = _phoneCtrl.text.trim();
+  // ------------------------------------------------------------------------
+  // 3. VERIFY OTP (Email Only)
+  // ------------------------------------------------------------------------
+  Future<void> _verifyOtp() async {
     final otp = _otpCtrl.text.trim();
-
-    if (otp.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Enter 6-digit OTP")));
+    if (otp.length < 6) {
+      _showSnack("Please enter the full 6-digit code", isError: true);
       return;
     }
 
     setState(() => _loading = true);
     try {
       await Supabase.instance.client.auth.verifyOTP(
-        type: OtpType.recovery,
-        phone: phone,
+        type: OtpType.email,
+        email: _emailCtrl.text.trim(),
         token: otp,
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Verified! Set your new password"), backgroundColor: Colors.green),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const ResetPasswordPage()),
       );
-      // main.dart listener will automatically show ResetPasswordPage
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Invalid OTP: $e")));
+      _showSnack("Invalid code. Please try again.", isError: true);
     } finally {
       setState(() => _loading = false);
     }
   }
+
+  void _showSnack(String msg, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg, style: GoogleFonts.poppins()),
+      backgroundColor: isError ? Colors.redAccent : primaryTeal,
+      behavior: SnackBarBehavior.floating,
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final bool isDesktop = size.width > 600;
+
     return Scaffold(
-      backgroundColor: Colors.white, // Light background
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        leading: BackButton(
+          color: textDark,
+          onPressed: () {
+            if (_otpSent) {
+              setState(() => _otpSent = false);
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         backgroundColor: Colors.transparent,
-        leading: const BackButton(color: Colors.black87),
+        elevation: 0,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(32),
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 40),
-              Image.asset('assets/images/forgot_password.png', height: 180),
-              const SizedBox(height: 40),
-              Text("Forgot Password",
-                  style: GoogleFonts.poppins(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87)),
-              const SizedBox(height: 16),
-              Text("Choose how you want to reset your password",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(color: Colors.black54)),
-              const SizedBox(height: 40),
-              // Toggle Email / Phone
-              Row(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 32 : 24, vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => setState(() => _isPhoneMode = false),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: !_isPhoneMode
-                            ? const Color(0xFFFF6B00)
-                            : Colors.grey[200],
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30)),
-                      ),
-                      child: Text("Email",
-                          style: GoogleFonts.poppins(color: !_isPhoneMode ? Colors.white : Colors.black87)),
+                  Container(
+                    padding: EdgeInsets.all(isDesktop ? 16 : 12),
+                    decoration: BoxDecoration(
+                      color: primaryTeal.withOpacity(0.1),
+                      shape: BoxShape.circle,
                     ),
+                    child: Icon(Icons.lock_reset_rounded,
+                        size: isDesktop ? 48 : 40,
+                        color: primaryTeal),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => setState(() => _isPhoneMode = true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _isPhoneMode
-                            ? const Color(0xFFFF6B00)
-                            : Colors.grey[200],
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30)),
-                      ),
-                      child: Text("Phone OTP",
-                          style: GoogleFonts.poppins(color: _isPhoneMode ? Colors.white : Colors.black87)),
-                    ),
+                  SizedBox(height: size.height * 0.03),
+                  Text(
+                    _otpSent ? "Enter 6-Digit Code" : "Forgot Password?",
+                    style: GoogleFonts.poppins(
+                        fontSize: isDesktop ? 34 : 28,
+                        fontWeight: FontWeight.bold,
+                        color: textDark,
+                        height: 1.2),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _otpSent
+                        ? "We sent a code to ${_emailCtrl.text}"
+                        : "Don't worry! It happens. Please enter your email below.",
+                    style: GoogleFonts.poppins(
+                        fontSize: isDesktop ? 16 : 14, color: textGray),
+                  ),
+                  SizedBox(height: size.height * 0.04),
+
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: _otpSent
+                        ? _buildOtpSection(isDesktop)
+                        : _buildInputSection(isDesktop),
                   ),
                 ],
               ),
-              const SizedBox(height: 40),
-              // Email Input
-              if (!_isPhoneMode) ...[
-                TextField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Colors.black87),
-                  decoration: _inputDecoration("your@email.com", Icons.email_outlined),
-                ),
-                const SizedBox(height: 40),
-                _bigButton(_loading ? null : _sendResetLink, "Send Reset Link"),
-              ],
-              // Phone Input + OTP
-              if (_isPhoneMode) ...[
-                TextField(
-                  controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  style: const TextStyle(color: Colors.black87),
-                  decoration: _inputDecoration("+1234567890", Icons.phone_outlined),
-                ),
-                const SizedBox(height: 20),
-                if (_otpSent)
-                  TextField(
-                    controller: _otpCtrl,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: _inputDecoration("6-digit OTP", Icons.sms_outlined),
-                  ),
-                const SizedBox(height: 40),
-                _bigButton(
-                  _loading ? null : (_otpSent ? _verifyOtpAndRecover : _sendPhoneOtp),
-                  _otpSent ? "Verify OTP & Continue" : "Send OTP",
-                ),
-              ],
-              const SizedBox(height: 60),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  InputDecoration _inputDecoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Colors.grey),
-      prefixIcon: Icon(icon, color: Colors.black54),
-      filled: true,
-      fillColor: Colors.grey[100],
-      border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none),
+  Widget _buildInputSection(bool isDesktop) {
+    return Column(
+      key: const ValueKey('input_section'),
+      children: [
+        _styledTextField(_emailCtrl, "Email Address", Icons.email_outlined,
+            TextInputType.emailAddress, isDesktop),
+        const SizedBox(height: 40),
+        _actionButton("Send Code", _sendOtp, isDesktop),
+      ],
     );
   }
 
-  Widget _bigButton(VoidCallback? onPressed, String text) {
+  Widget _buildOtpSection(bool isDesktop) {
+    return Column(
+      key: const ValueKey('otp_section'),
+      children: [
+        _CubeOtpField(controller: _otpCtrl, isDesktop: isDesktop, primaryColor: primaryTeal),
+        const SizedBox(height: 40),
+        _actionButton("Verify Code", _verifyOtp, isDesktop),
+        const SizedBox(height: 20),
+        TextButton(
+          onPressed: _loading ? null : _sendOtp,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
+          child: Text(
+            "Resend Code",
+            style: GoogleFonts.poppins(
+                fontSize: isDesktop ? 16 : 14,
+                fontWeight: FontWeight.w600,
+                color: textGray),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _styledTextField(TextEditingController ctrl, String hint,
+      IconData icon, TextInputType type, bool isDesktop) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: type,
+      style: GoogleFonts.poppins(fontSize: isDesktop ? 18 : 16, color: textDark),
+      decoration: InputDecoration(
+        labelText: hint,
+        labelStyle: TextStyle(color: textGray),
+        prefixIcon: Icon(icon, color: primaryTeal),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: Colors.grey[300]!)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: primaryTeal, width: 2)),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: EdgeInsets.symmetric(
+            vertical: isDesktop ? 22 : 18, horizontal: 16),
+      ),
+    );
+  }
+
+  Widget _actionButton(String text, VoidCallback onTap, bool isDesktop) {
     return SizedBox(
       width: double.infinity,
-      height: 60,
+      height: isDesktop ? 65 : 55,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: _loading ? null : onTap,
         style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFFF6B00),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30))),
+          backgroundColor: primaryTeal,
+          elevation: 4,
+          shadowColor: primaryTeal.withOpacity(0.4),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
         child: _loading
-            ? const CircularProgressIndicator(color: Colors.white)
+            ? const SpinKitPulsingGrid(color: Colors.white, size: 24.0)
             : Text(text,
             style: GoogleFonts.poppins(
-                fontSize: 18, color: Colors.white)),
+                fontSize: isDesktop ? 18 : 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white)),
       ),
+    );
+  }
+}
+
+class _CubeOtpField extends StatefulWidget {
+  final TextEditingController controller;
+  final bool isDesktop;
+  final Color primaryColor;
+
+  const _CubeOtpField({required this.controller, required this.isDesktop, required this.primaryColor});
+
+  @override
+  State<_CubeOtpField> createState() => _CubeOtpFieldState();
+}
+
+class _CubeOtpFieldState extends State<_CubeOtpField> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(() => setState(() {}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(6, (index) {
+            final text = widget.controller.text;
+            final char = index < text.length ? text[index] : "";
+            final isActive = index == text.length;
+            final isFilled = index < text.length;
+
+            return Expanded(
+              child: Container(
+                height: widget.isDesktop ? 65 : 55,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: isFilled
+                      ? widget.primaryColor.withOpacity(0.05)
+                      : Colors.white,
+                  border: Border.all(
+                    color: isActive
+                        ? widget.primaryColor
+                        : Colors.grey[300]!,
+                    width: isActive ? 2 : 1.5,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    char,
+                    style: GoogleFonts.poppins(
+                      fontSize: widget.isDesktop ? 28 : 24,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF1E293B),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+        Opacity(
+          opacity: 0.0,
+          child: TextField(
+            controller: widget.controller,
+            maxLength: 6,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            showCursor: false,
+            enableInteractiveSelection: false,
+            decoration: const InputDecoration(counterText: ""),
+          ),
+        ),
+      ],
     );
   }
 }

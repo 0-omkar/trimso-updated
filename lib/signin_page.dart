@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'login_page.dart';
+// Import your pages
 import 'home_page.dart';
 import 'signup_page.dart';
-import 'login_page.dart';
 import 'forgot_password_page.dart';
-import 'main.dart'; // <--- IMPORTANT: Import main.dart to access AuthWrapper
+import 'main.dart';
+import 'admin_page.dart'; // 🔴 IMPORTANT: Added import for AdminPage
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -18,30 +20,55 @@ class _SignInPageState extends State<SignInPage> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _rememberMe = false;
+  bool _isLoading = false;
+
+  // Modern Brand Colors matching the Landing Page
+  static const Color primaryTeal = Color(0xFF147D73);
+  static const Color lightTeal = Color(0xFF34D195);
 
   Future<void> _login() async {
-    if (_emailCtrl.text.isEmpty || _passCtrl.text.isEmpty) {
+    final email = _emailCtrl.text.trim();
+    final password = _passCtrl.text;
+
+    if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill all fields")),
       );
       return;
     }
 
+    // 🔴 THE SECRET HARDCODED ADMIN CHECK 🔴
+    if (email == 'inex.cooper@gmail.com' && password == 'Abc@12345') {
+      debugPrint("🚀 Hardcoded Admin triggered!");
+
+      // Directly push to AdminPage and clear navigation history!
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const AdminPage()),
+            (route) => false,
+      );
+      return; // Stop execution here
+    }
+
+    // 🔵 STANDARD SUPABASE LOGIN FLOW 🔵
+    setState(() => _isLoading = true);
+
     try {
       final response = await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailCtrl.text.trim(),
-        password: _passCtrl.text,
+        email: email,
+        password: password,
       );
 
       if (response.session != null && response.user != null) {
-        // Auto-create/upsert profile just in case
+        // Delay for auth to settle
+        await Future.delayed(const Duration(milliseconds: 500));
+
         await Supabase.instance.client.from('profiles').upsert({
           'id': response.user!.id,
           'email': response.user!.email,
         }, onConflict: 'id');
 
         if (mounted) {
-          // ✅ FIX: Send user to AuthWrapper to decide if they are Barber or Customer
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (_) => const AuthWrapper()),
@@ -50,134 +77,147 @@ class _SignInPageState extends State<SignInPage> {
         }
       }
     } on AuthException catch (e) {
-      String message;
-      if (e.message.contains('Invalid login credentials')) {
-        message = "Invalid email or password";
-      } else if (e.message.contains('Email not confirmed')) {
-        message = "Please confirm your email first.";
-      } else {
-        message = "Login failed: ${e.message}";
-      }
-
+      String message = e.message.contains('Invalid login credentials') ? 'Incorrect email or password' : e.message;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: Colors.red),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.red));
       }
     } catch (e) {
+      debugPrint("Login error: $e");
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Unexpected error: $e")),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Something went wrong. Try again.")));
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 20),
-              IconButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginPage()),
-                  );
-                },
-                icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
-              ),
-
-              const SizedBox(height: 20),
-              Text("Login to your\nAccount", style: GoogleFonts.poppins(fontSize: 40, fontWeight: FontWeight.bold, color: Colors.black)),
-
-              const Spacer(flex: 2),
-
-              _InputField(controller: _emailCtrl, hint: "Email", icon: Icons.mail_outline_rounded),
-              const SizedBox(height: 20),
-              _InputField(controller: _passCtrl, hint: "Password", icon: Icons.lock_outline_rounded, isPassword: true),
-
-              const SizedBox(height: 16),
-              Row(children: [
-                Checkbox(value: _rememberMe, activeColor: Colors.orange, onChanged: (v) => setState(() => _rememberMe = v!)),
-                Text("Remember me", style: GoogleFonts.poppins(color: Colors.black)),
-              ]),
-
-              const SizedBox(height: 30),
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF6B00),
-                    elevation: 20,
-                    shadowColor: const Color(0xFFFF6B00).withOpacity(0.7),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                  ),
-                  child: Text("Sign in", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-              Center(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
-                    );
-                  },
-                  child: Text(
-                    "Forgot the password?",
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFFFF6B00),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      decoration: TextDecoration.underline,
-                      decorationColor: const Color(0xFFFF6B00),
+      // Gradient background to match Landing Page
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [lightTeal, primaryTeal],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 22),
                     ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              const Center(child: Text("or continue with", style: TextStyle(color: Colors.grey))),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _SocialIcon(
-                    'https://cdn.jsdelivr.net/npm/simple-icons@v13/icons/facebook.svg',
-                    color: const Color(0xFF1877F2),
-                    onTap: () => Supabase.instance.client.auth.signInWithOAuth(OAuthProvider.facebook),
-                  ),
-                  const SizedBox(width: 30),
-                  _SocialIcon(
-                    'https://cdn.jsdelivr.net/npm/simple-icons@v13/icons/google.svg',
-                    onTap: () => Supabase.instance.client.auth.signInWithOAuth(OAuthProvider.google),
-                  ),
-                ],
-              ),
 
-              const SizedBox(height: 30),
-              Center(
-                child: GestureDetector(
-                  onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignUpPage())),
-                  child: Text.rich(TextSpan(
-                    text: "Don't have an account? ",
-                    style: const TextStyle(color: Colors.grey),
-                    children: [TextSpan(text: "Sign up", style: GoogleFonts.poppins(color: const Color(0xFFFF6B00), fontWeight: FontWeight.bold))],
-                  )),
+                    const SizedBox(height: 20),
+
+                    Text("Login to your\nAccount",
+                        style: GoogleFonts.poppins(
+                          fontSize: 36,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          height: 1.2,
+                        )),
+
+                    const SizedBox(height: 40),
+
+                    // Input fields styled for dark gradient background
+                    _InputField(
+                      controller: _emailCtrl,
+                      hint: "Email",
+                      icon: Icons.mail_outline_rounded,
+                    ),
+                    const SizedBox(height: 20),
+                    _InputField(
+                      controller: _passCtrl,
+                      hint: "Password",
+                      icon: Icons.lock_outline_rounded,
+                      isPassword: true,
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    Row(
+                      children: [
+                        Theme(
+                          data: ThemeData(unselectedWidgetColor: Colors.white70),
+                          child: Checkbox(
+                              value: _rememberMe,
+                              activeColor: Colors.white,
+                              checkColor: primaryTeal,
+                              onChanged: (v) => setState(() => _rememberMe = v!)
+                          ),
+                        ),
+                        Text("Remember me",
+                            style: GoogleFonts.poppins(color: Colors.white, fontSize: 14)),
+                      ],
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // Login Button (Solid White for contrast)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 58,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _login,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: primaryTeal,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        ),
+                        child: _isLoading
+                            ? const CircularProgressIndicator(color: primaryTeal)
+                            : Text("Sign in",
+                            style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordPage())),
+                        child: Text("Forgot the password?",
+                            style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w500)),
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    Center(
+                      child: GestureDetector(
+                        onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignUpPage())),
+                        child: Text.rich(TextSpan(
+                          text: "Don't have an account? ",
+                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 14),
+                          children: [
+                            TextSpan(
+                                text: "Sign up",
+                                style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold)
+                            )
+                          ],
+                        )),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
-              const SizedBox(height: 40),
-            ],
+            ),
           ),
         ),
       ),
@@ -185,8 +225,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 }
 
-// Reuse same _InputField
-class _InputField extends StatelessWidget {
+class _InputField extends StatefulWidget {
   final TextEditingController controller;
   final String hint;
   final IconData icon;
@@ -194,39 +233,39 @@ class _InputField extends StatelessWidget {
   const _InputField({required this.controller, required this.hint, required this.icon, this.isPassword = false});
 
   @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      obscureText: isPassword,
-      style: const TextStyle(color: Colors.black),
-      decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: Colors.black54),
-        hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black38),
-        filled: true,
-        fillColor: Colors.grey[200],
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-      ),
-    );
-  }
+  State<_InputField> createState() => _InputFieldState();
 }
 
-// Add onTap to _SocialIcon
-class _SocialIcon extends StatelessWidget {
-  final String url;
-  final Color? color;
-  final VoidCallback onTap;
-
-  const _SocialIcon(this.url, {this.color, required this.onTap});
+class _InputFieldState extends State<_InputField> {
+  bool _obscure = true;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(16)),
-        child: SvgPicture.network(url, height: 32, width: 32, colorFilter: color != null ? ColorFilter.mode(color!, BlendMode.srcIn) : null),
+    return TextField(
+      controller: widget.controller,
+      obscureText: widget.isPassword ? _obscure : false,
+      style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
+      cursorColor: Colors.white,
+      decoration: InputDecoration(
+        prefixIcon: Icon(widget.icon, color: Colors.white70, size: 22),
+        suffixIcon: widget.isPassword
+            ? IconButton(
+          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: Colors.white70, size: 20),
+          onPressed: () => setState(() => _obscure = !_obscure),
+        )
+            : null,
+        hintText: widget.hint,
+        hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5), fontSize: 14),
+        filled: true,
+        fillColor: Colors.white.withOpacity(0.1), // Translucent "Glass" effect
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: Colors.white.withOpacity(0.2))
+        ),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Colors.white, width: 1.5)
+        ),
       ),
     );
   }

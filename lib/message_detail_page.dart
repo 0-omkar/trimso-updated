@@ -1,8 +1,14 @@
-// lib/message_detail_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
+
+// File-level colors (consistent across app)
+const Color primaryTeal  = Color(0xFF147D73);
+const Color accentOrange = Color(0xFFF59E0B);
+const Color bgLight      = Color(0xFFF8FAFC);
+const Color textDark     = Color(0xFF1E293B);
+const Color textGray     = Color(0xFF64748B);
 
 class MessageDetailPage extends StatefulWidget {
   final int messageId;
@@ -38,7 +44,6 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
 
     setState(() => _isProcessing = true);
     try {
-      // 1. Get reschedule details from booking
       final bookingRes = await Supabase.instance.client
           .from('bookings')
           .select('reschedule_date, salon_id, user_id')
@@ -47,31 +52,25 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
 
       final String newDate = bookingRes['reschedule_date'];
 
-      // 2. Update booking
       await Supabase.instance.client.from('bookings').update({
         'booking_date': newDate,
         'status': 'accepted',
         'reschedule_requested': false,
       }).eq('id', widget.bookingId!);
 
-      // 3. Notify the other party (sender of the reschedule request)
-      // If customer accepts owner's request: user_id is customer, we notify owner
-      // But wait, inbox_messages user_id is the recipient. 
-      // We need to know who sent the reschedule request.
-      
-      // For now, let's assume if it's in this inbox, the current user is accepting.
       final currentUserId = Supabase.instance.client.auth.currentUser?.id;
-      
-      // If current user is customer, notify owner. If owner, notify customer.
-      // We can check if current user is the booking's user_id.
       final isCustomer = currentUserId == bookingRes['user_id'];
-      
+
       String targetId = '';
       if (isCustomer) {
-         final salonRes = await Supabase.instance.client.from('barber_shops').select('owner_id').eq('id', bookingRes['salon_id']).single();
-         targetId = salonRes['owner_id'];
+        final salonRes = await Supabase.instance.client
+            .from('barber_shops')
+            .select('owner_id')
+            .eq('id', bookingRes['salon_id'])
+            .single();
+        targetId = salonRes['owner_id'];
       } else {
-         targetId = bookingRes['user_id'];
+        targetId = bookingRes['user_id'];
       }
 
       await Supabase.instance.client.from('inbox_messages').insert({
@@ -84,7 +83,6 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
         'is_read': false,
       });
 
-      // Send Push Notification
       try {
         await Supabase.instance.client.functions.invoke('send-push-notification', body: {
           'user_id': targetId,
@@ -98,11 +96,20 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Reschedule accepted"), backgroundColor: Colors.green));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text("Reschedule accepted"),
+            backgroundColor: Colors.green,
+          ),
+        );
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e")),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
@@ -111,88 +118,158 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgLight,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
+          icon: Icon(Icons.arrow_back_ios_rounded, color: textDark),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           "Message",
-          style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black),
+          style: GoogleFonts.poppins(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textDark,
+          ),
         ),
+        centerTitle: true,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Colors.orange.withValues(alpha: 0.2),
-                  child: Icon(
-                    Icons.notifications_active,
-                    color: Colors.orange,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundColor: primaryTeal.withOpacity(0.12),
+                          child: Icon(
+                            Icons.notifications_active_rounded,
+                            color: primaryTeal,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.title,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: textDark,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                "From: ${widget.salon}",
+                                style: GoogleFonts.poppins(
+                                  fontSize: 15,
+                                  color: primaryTeal,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          widget.time,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: textGray,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+
+                    // Message content card
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      Text(
-                        "From: ${widget.salon}",
-                        style: GoogleFonts.poppins(fontSize: 15, color: Colors.orange, fontWeight: FontWeight.w600),
+                      child: Text(
+                        widget.message,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          height: 1.6,
+                          color: textDark,
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Text(
-                  widget.time,
-                  style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.grey[200]!),
-              ),
-              child: Text(
-                widget.message,
-                style: GoogleFonts.poppins(fontSize: 16, color: Colors.black87, height: 1.6),
               ),
             ),
-            const Spacer(),
+
+            // Bottom action bar for reschedule requests
             if (widget.type == 'reschedule_request')
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isProcessing ? null : _acceptReschedule,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: _isProcessing ? null : _acceptReschedule,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryTeal,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: _isProcessing
+                        ? const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                        : Text(
+                      "Accept Reschedule",
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
-                  child: _isProcessing 
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text("Accept Reschedule", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
-            const SizedBox(height: 20),
           ],
         ),
       ),

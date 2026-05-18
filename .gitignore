@@ -1,3 +1,7 @@
+# Environment secrets – NEVER commit the real .env
+.env
+# .env.example is intentionally kept (safe template, no real values)
+
 # Miscellaneous
 *.class
 *.log
@@ -43,3 +47,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Keystore files
+*.jks
+key.properties

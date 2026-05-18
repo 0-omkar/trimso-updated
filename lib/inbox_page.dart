@@ -15,6 +15,13 @@ class _InboxPageState extends State<InboxPage> {
   late Future<List<Map<String, dynamic>>> _messagesFuture;
   RealtimeChannel? _channel;
 
+  // Colors from HomePage / ProfilePage
+  final Color primaryTeal = const Color(0xFF147D73);
+  final Color accentOrange = const Color(0xFFF59E0B);
+  final Color bgLight = const Color(0xFFF8FAFC);
+  final Color textDark = const Color(0xFF1E293B);
+  final Color textGray = const Color(0xFF64748B);
+
   @override
   void initState() {
     super.initState();
@@ -34,7 +41,9 @@ class _InboxPageState extends State<InboxPage> {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) return;
 
-    _channel = Supabase.instance.client.channel('inbox_messages_realtime').onPostgresChanges(
+    _channel = Supabase.instance.client
+        .channel('inbox_messages_realtime')
+        .onPostgresChanges(
       event: PostgresChangeEvent.insert,
       schema: 'public',
       table: 'inbox_messages',
@@ -50,23 +59,36 @@ class _InboxPageState extends State<InboxPage> {
           });
         }
       },
-    ).subscribe();
+    )
+        .subscribe((status, error) {
+      if (error != null) {
+        debugPrint('Subscription error: $error');
+      }
+    });
   }
 
   Future<List<Map<String, dynamic>>> _fetchMessages() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return [];
+    if (userId == null) {
+      debugPrint('No user ID found for fetching messages');
+      return [];
+    }
 
     try {
       final response = await Supabase.instance.client
           .from('inbox_messages')
-          .select('*, barber_shops(name)') 
+          .select('*, barber_shops(name)')
           .eq('user_id', userId)
           .order('created_at', ascending: false);
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
       debugPrint('Error fetching messages: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading messages: $e')),
+        );
+      }
       return [];
     }
   }
@@ -101,7 +123,10 @@ class _InboxPageState extends State<InboxPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("All messages marked as read")),
+          SnackBar(
+            content: const Text("All messages marked as read"),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
@@ -142,183 +167,255 @@ class _InboxPageState extends State<InboxPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgLight,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        automaticallyImplyLeading: false,
         title: Text(
           "Inbox",
           style: GoogleFonts.poppins(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: textDark,
           ),
         ),
+        centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.mark_email_read_outlined, color: Colors.orange),
+            icon: Icon(
+              Icons.mark_email_read_outlined,
+              color: primaryTeal,
+            ),
+            tooltip: "Mark all as read",
             onPressed: _markAllAsRead,
           ),
           const SizedBox(width: 8),
         ],
       ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _messagesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: Colors.orange));
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text("Error: ${snapshot.error}"));
-          }
+      body: SafeArea(
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _messagesFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Center(
+                child: CircularProgressIndicator(color: primaryTeal),
+              );
+            }
 
-          final messages = snapshot.data ?? [];
-
-          if (messages.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.inbox, size: 80, color: Colors.grey[300]),
-                  const SizedBox(height: 16),
-                  Text(
-                    "No messages yet",
-                    style: GoogleFonts.poppins(fontSize: 18, color: Colors.grey[400]),
+            if (snapshot.hasError) {
+              return Center(
+                child: Text(
+                  "Error loading messages",
+                  style: GoogleFonts.poppins(
+                    color: Colors.redAccent,
+                    fontSize: 16,
                   ),
-                ],
-              ),
-            );
-          }
+                ),
+              );
+            }
 
-          return RefreshIndicator(
-            color: Colors.orange,
-            onRefresh: () async {
-              setState(() {
-                _messagesFuture = _fetchMessages();
-              });
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: messages.length,
-              itemBuilder: (context, index) {
-                final msg = messages[index];
-                final salonData = msg['barber_shops'] as Map<String, dynamic>? ?? {};
-                final salonName = salonData['name'] ?? 'System';
-                final isRead = msg['is_read'] as bool;
-                final timeAgo = _formatTimeAgo(msg['created_at']);
+            final messages = snapshot.data ?? [];
 
-                return InkWell(
-                  onTap: () {
-                    if (!isRead) {
-                      _markAsRead(msg['id']);
-                    }
-
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => MessageDetailPage(
-                          messageId: msg['id'],
-                          bookingId: msg['booking_id'],
-                          title: msg["title"],
-                          salon: salonName,
-                          message: msg["message"],
-                          time: timeAgo,
-                          type: msg['type'],
-                          isRead: true,
-                        ),
-                      ),
-                    ).then((_) => setState(() { _messagesFuture = _fetchMessages(); }));
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isRead
-                          ? Colors.grey[100]
-                          : Colors.orange.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isRead
-                            ? Colors.grey[200]!
-                            : Colors.orange.withOpacity(0.4),
-                        width: 1,
+            if (messages.isEmpty) {
+              return RefreshIndicator(
+                color: primaryTeal,
+                onRefresh: () async {
+                  setState(() {
+                    _messagesFuture = _fetchMessages();
+                  });
+                },
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.7,
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 90,
+                            color: textGray.withOpacity(0.4),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            "No messages yet",
+                            style: GoogleFonts.poppins(
+                              fontSize: 20,
+                              color: textGray,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            "When you receive notifications,\nthey will appear here.",
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              color: textGray.withOpacity(0.8),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundColor: Colors.orange.withOpacity(0.2),
-                          child: Icon(
-                            isRead ? Icons.check_circle_outline : _getIconForType(msg['type']),
-                            color: isRead ? Colors.grey : Colors.orange,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                msg["title"],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                salonName,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  color: Colors.orange,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                msg["message"],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  color: Colors.black87,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              timeAgo,
-                              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
-                            ),
-                            if (!isRead) ...[
-                              const SizedBox(height: 8),
-                              Container(
-                                width: 12,
-                                height: 12,
-                                decoration: const BoxDecoration(
-                                  color: Colors.orange,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ],
-                          ],
+                  ),
+                ),
+              );
+            }
+
+            return RefreshIndicator(
+              color: primaryTeal,
+              onRefresh: () async {
+                setState(() {
+                  _messagesFuture = _fetchMessages();
+                });
+              },
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                itemCount: messages.length,
+                itemBuilder: (context, index) {
+                  final msg = messages[index];
+                  final salonData = msg['barber_shops'] as Map<String, dynamic>? ?? {};
+                  final salonName = salonData['name'] ?? 'System';
+                  final isRead = msg['is_read'] as bool;
+                  final timeAgo = _formatTimeAgo(msg['created_at']);
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
                       ],
+                      border: isRead
+                          ? null
+                          : Border.all(color: primaryTeal.withOpacity(0.3), width: 1.2),
                     ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          if (!isRead) {
+                            _markAsRead(msg['id']);
+                          }
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => MessageDetailPage(
+                                messageId: msg['id'],
+                                bookingId: msg['booking_id'],
+                                title: msg["title"],
+                                salon: salonName,
+                                message: msg["message"],
+                                time: timeAgo,
+                                type: msg['type'],
+                                isRead: true,
+                              ),
+                            ),
+                          ).then((_) {
+                            if (mounted) {
+                              setState(() {
+                                _messagesFuture = _fetchMessages();
+                              });
+                            }
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                radius: 26,
+                                backgroundColor: isRead
+                                    ? textGray.withOpacity(0.12)
+                                    : primaryTeal.withOpacity(0.15),
+                                child: Icon(
+                                  isRead
+                                      ? Icons.check_circle_outline
+                                      : _getIconForType(msg['type']),
+                                  color: isRead ? textGray : primaryTeal,
+                                  size: 28,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      msg["title"] ?? "Notification",
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 16,
+                                        fontWeight: isRead ? FontWeight.w600 : FontWeight.w700,
+                                        color: textDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      salonName,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        color: primaryTeal,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      msg["message"] ?? "",
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        color: textGray,
+                                        height: 1.4,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    timeAgo,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      color: textGray,
+                                    ),
+                                  ),
+                                  if (!isRead) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: primaryTeal,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }

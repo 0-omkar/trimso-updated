@@ -1,17 +1,17 @@
-// lib/home_page.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
-
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'profile_page.dart';
 import 'inbox_page.dart';
 import 'my_bookings_page.dart';
 import 'all_salons_page.dart';
 import 'salon_details_page.dart';
+import 'salon_repository.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,710 +23,725 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   late final PageController _pageController;
+  bool _isLoadingGPS = false;
 
-  // --- FILTERS STATE ---
-  String _selectedCategory = "All";
-  final List<String> _categories = [
-    "All",
-    "Haircut",
-    "Shaving",
-    "Face Care",
-    "Massage",
-    "Coloring"
-  ];
+  // Search (only used on home)
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = "";
+  Timer? _debounce;
 
-  // --- MAP STATE ---
+  // Colors
+  final Color primaryTeal = const Color(0xFF147D73);
+  final Color accentOrange = const Color(0xFFF59E0B);
+  final Color bgLight = const Color(0xFFF8FAFC);
+  final Color textDark = const Color(0xFF1E293B);
+  final Color textGray = const Color(0xFF64748B);
+
+  // User
+  String? _userGender;
+
+  // Map
   final MapController _mapController = MapController();
-  LatLng _currentLocation = const LatLng(18.5204, 73.8567);
+  LatLng _currentLocation = const LatLng(19.0760, 72.8777); // Default fallback
   List<Marker> _shopMarkers = [];
 
-  // --- SHEET STATE ---
-  final DraggableScrollableController _sheetController =
-  DraggableScrollableController();
-  double _sheetPosition = 0.15;
-  final double _minSheetSize = 0.15;
-  final double _maxSheetSize = 0.88;
-
-  // --- SUPABASE FUTURES ---
   late Future<List<Map<String, dynamic>>> _salonsFuture;
+  List<Map<String, dynamic>> _cachedSalons = [];
+  bool _isOffline = false;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
-    _initMapData();
-    _fetchSalons("All");
-
-    _sheetController.addListener(() {
-      setState(() {
-        _sheetPosition = _sheetController.size;
-      });
-    });
-  }
-
-  // --- HELPER: Extract Image from DB Array ---
-  String _getFirstImage(dynamic imageUrls) {
-    if (imageUrls != null && imageUrls is List && imageUrls.isNotEmpty) {
-      return imageUrls[0].toString();
-    }
-    return ''; // Return empty string if no image found
-  }
-
-  void _fetchSalons(String category) {
-    // FIX 1: Table name changed to 'barber_shops'
-    var query = Supabase.instance.client
-        .from('barber_shops')
-        .select()
-        .order('rating', ascending: false)
-        .limit(5);
-
-    setState(() {
-      _salonsFuture = query;
-    });
+    _searchController.addListener(_onSearchChanged);
+    // Show cached data instantly while the network resolves
+    _salonsFuture = SalonRepository.instance
+        .fetchSalons(gender: _userGender, search: '')
+        .then((list) { _cachedSalons = list; return list; });
+    _initData();
   }
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    _debounce?.cancel();
     _mapController.dispose();
-    _sheetController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
-  // --- 1. Initialize Map ---
-  Future<void> _initMapData() async {
-    await _getCurrentLocation();
-    await _fetchShopMarkers();
-  }
-
-  // --- 2. Get User's Real Location ---
-  Future<void> _getCurrentLocation() async {
-    bool serviceEnabled;
-    LocationPermission permission;
-
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return;
-
-    permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) return;
-    }
-    if (permission == LocationPermission.deniedForever) return;
-
-    try {
-      final position = await Geolocator.getCurrentPosition();
+  void _onSearchChanged() {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
       if (mounted) {
         setState(() {
-          _currentLocation = LatLng(position.latitude, position.longitude);
+          _searchQuery = _searchController.text.trim();
+        });
+        _fetchSalons(_searchQuery);
+      }
+    });
+  }
+
+  Future<void> _initData() async {
+    await WidgetsBinding.instance.endOfFrame;
+    await _getCurrentLocation();
+    await _fetchUserGender();
+    await Future.wait([
+      _fetchSalons(_searchQuery),
+      _fetchShopMarkers(),
+    ]);
+  }
+
+  Future<void> _refresh() async {
+    await Future.wait([
+      _getCurrentLocation(),
+      _fetchUserGender(),
+      _fetchSalons(_searchQuery),
+      _fetchShopMarkers(),
+    ]);
+  }
+
+  Future<void> _fetchUserGender() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      final response = await Supabase.instance.client
+          .from('profiles')
+          .select('gender')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (response != null && response['gender'] != null) {
+        String gender = (response['gender'] as String).trim();
+        setState(() {
+          _userGender = gender.toLowerCase() == 'male'
+              ? 'Male'
+              : gender.toLowerCase() == 'female'
+              ? 'Female'
+              : null;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error fetching gender: $e");
+    }
+  }
+
+  String _getFirstImage(dynamic imageUrls) {
+    if (imageUrls is List && imageUrls.isNotEmpty) {
+      return imageUrls[0].toString();
+    }
+    return '';
+  }
+
+  Future<void> _fetchSalons(String search) async {
+    final repo = SalonRepository.instance;
+
+    // Use search-specific method (skips cache) if there's a query;
+    // otherwise use the caching fetch so we always have data offline.
+    final Future<List<Map<String, dynamic>>> future = search.trim().isNotEmpty
+        ? repo.searchSalons(gender: _userGender, search: search)
+        : repo.fetchSalons(gender: _userGender, search: '', limit: 20);
+
+    if (mounted) {
+      setState(() {
+        _salonsFuture = future.then((list) {
+          if (mounted) {
+            setState(() {
+              _cachedSalons = list;
+              _isOffline = false;
+            });
+          }
+          return list;
+        }).catchError((e) {
+          debugPrint('Salons fetch error: $e');
+          if (mounted) setState(() => _isOffline = true);
+          // Return the stale cache so the UI isn't blank
+          return _cachedSalons;
+        });
+      });
+    }
+  }
+
+  Future<void> _fetchShopMarkers() async {
+    try {
+      final data = await SalonRepository.instance.fetchSalons(
+          gender: _userGender, search: '', limit: 100);
+
+      final markers = data
+          .where((s) => s['latitude'] != null && s['longitude'] != null)
+          .map((shop) => Marker(
+        point: LatLng(
+            double.tryParse(shop['latitude'].toString()) ?? 0.0,
+            double.tryParse(shop['longitude'].toString()) ?? 0.0
+        ),
+        width: 44,
+        height: 44,
+        child: GestureDetector(
+          onTap: () => _navigateToDetails(shop),
+          child: Container(
+            decoration: BoxDecoration(
+              color: primaryTeal,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.storefront,
+              color: Colors.white,
+              size: 24,
+            ),
+          ),
+        ),
+      )).toList();
+
+      if (mounted) {
+        setState(() => _shopMarkers = markers);
+      }
+    } catch (e) {
+      debugPrint("Markers fetch error: $e");
+    }
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      setState(() => _isLoadingGPS = true);
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
+        Position position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+
+        if (mounted) {
+          setState(() {
+            _currentLocation = LatLng(position.latitude, position.longitude);
+          });
+          _mapController.move(_currentLocation, 15.0);
+        }
+      }
+    } catch (e) {
+      debugPrint("Location Error: $e");
+      Position? lastPos = await Geolocator.getLastKnownPosition();
+      if (lastPos != null && mounted) {
+        setState(() {
+          _currentLocation = LatLng(lastPos.latitude, lastPos.longitude);
         });
         _mapController.move(_currentLocation, 15.0);
       }
-    } catch (e) {
-      debugPrint("Error: $e");
+    } finally {
+      if (mounted) setState(() => _isLoadingGPS = false);
     }
   }
 
-  // --- 3. Fetch Shops for Map ---
-  Future<void> _fetchShopMarkers() async {
-    try {
-      // FIX 2: Table 'barber_shops' and column 'image_urls'
-      final response = await Supabase.instance.client.from('barber_shops').select(
-          'id, name, address, latitude, longitude, image_urls, rating, phone');
+  // 🟢 IMPORTANT: Robust distance calculation to prevent 0.0km glitch
+  double _calculateDistance(dynamic latData, dynamic lngData) {
+    if (latData == null || lngData == null) return 0.0;
 
-      final List<dynamic> data = response;
-      final List<Marker> markers = [];
+    double? shopLat = double.tryParse(latData.toString());
+    double? shopLng = double.tryParse(lngData.toString());
 
-      for (var shop in data) {
-        if (shop['latitude'] != null && shop['longitude'] != null) {
-          final point = LatLng(shop['latitude'], shop['longitude']);
+    if (shopLat == null || shopLng == null) return 0.0;
 
-          // Use helper to get image
-          final String img = _getFirstImage(shop['image_urls']);
+    final from = _currentLocation;
+    final to = LatLng(shopLat, shopLng);
 
-          markers.add(
-            Marker(
-              point: point,
-              width: 60,
-              height: 60,
-              child: GestureDetector(
-                onTap: () => _navigateToDetails(shop),
-                child: _buildCustomShopPin(img),
-              ),
-            ),
-          );
-        }
-      }
-
-      if (mounted) setState(() => _shopMarkers = markers);
-    } catch (e) {
-      debugPrint("Error fetching map markers: $e");
-    }
+    // Calculate in meters first so small distances aren't rounded to 0
+    final distanceInMeters = const Distance().distance(from, to);
+    return distanceInMeters / 1000.0;
   }
 
-  // Navigation Helper
   void _navigateToDetails(Map<String, dynamic> shop) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => SalonDetailsPage(salon: shop)),
+      MaterialPageRoute(builder: (_) => SalonDetailsPage(salon: shop)),
     );
   }
-
-  // --- WIDGETS ---
-
-  Widget _buildCategoryFilters() {
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: _categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final category = _categories[index];
-          final isSelected = category == _selectedCategory;
-          return GestureDetector(
-            onTap: () {
-              setState(() => _selectedCategory = category);
-              _fetchSalons(category);
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              decoration: BoxDecoration(
-                color: isSelected ? Colors.orange : Colors.grey[100],
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                    color: isSelected ? Colors.orange : Colors.transparent),
-              ),
-              child: Center(
-                child: Text(
-                  category,
-                  style: GoogleFonts.poppins(
-                    color: isSelected ? Colors.white : Colors.black87,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildCustomShopPin(String imageUrl) {
-    return Column(
-      children: [
-        Container(
-          width: 45,
-          height: 45,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.orange, width: 2),
-            image: imageUrl.isNotEmpty
-                ? DecorationImage(
-                image: NetworkImage(imageUrl), fit: BoxFit.cover)
-                : null,
-          ),
-          child: imageUrl.isEmpty
-              ? const Icon(Icons.store, size: 24, color: Colors.orange)
-              : null,
-        ),
-        ClipPath(
-          clipper: _TriangleClipper(),
-          child: Container(color: Colors.orange, width: 10, height: 8),
-        )
-      ],
-    );
-  }
-
-  User? get user => Supabase.instance.client.auth.currentUser;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
+      backgroundColor: bgLight,
       body: PageView(
         controller: _pageController,
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          _buildHomeStack(),
+          _buildHomeUI(),
           const MyBookingsPage(),
           const InboxPage(),
           const ProfilePage(),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 20)
-            ],
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(30))),
-        child: BottomNavigationBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: Colors.orange,
-          unselectedItemColor: Colors.black54,
-          currentIndex: _selectedIndex,
-          onTap: (index) {
-            setState(() => _selectedIndex = index);
-            _pageController.jumpToPage(index);
-          },
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.calendar_today), label: "Bookings"),
-            BottomNavigationBarItem(icon: Icon(Icons.inbox), label: "Inbox"),
-            BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+      bottomNavigationBar: _buildBottomNav(),
+    );
+  }
+
+  Widget _buildHomeUI() {
+    return RefreshIndicator(
+      onRefresh: () async {
+        await SalonRepository.instance.clearCache();
+        await _refresh();
+      },
+      color: primaryTeal,
+      backgroundColor: Colors.white,
+      displacement: 80,
+      strokeWidth: 3,
+      child: Stack(
+        children: [
+          // ── Offline banner ────────────────────────────────────────────
+          if (_isOffline)
+            Positioned(
+              top: 0, left: 0, right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Material(
+                  color: Colors.amber.shade700,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.wifi_off_rounded,
+                            color: Colors.white, size: 16),
+                        const SizedBox(width: 8),
+                        Text(
+                          'You\'re offline – showing cached results',
+                          style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: MediaQuery.of(context).padding.top + 70),
+                _buildMapCard(),
+                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSectionHeader(
+                    "Top Rated Salons",
+                    onSeeAll: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AllSalonsPage()),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSalonList(),
+                ),
+                const SizedBox(height: 40),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 5)),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    textAlignVertical: TextAlignVertical.center,
+                    decoration: InputDecoration(
+                      hintText: "Search barber or salon...",
+                      hintStyle: TextStyle(color: textGray, fontSize: 15),
+                      prefixIcon: Icon(Icons.search, color: primaryTeal, size: 24),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 54),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMapCard() {
+    const double radius = 28.0;
+
+    return Container(
+      height: 380,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _currentLocation,
+                initialZoom: 14,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                  subdomains: const ['a', 'b', 'c'],
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _currentLocation,
+                      width: 48,
+                      height: 48,
+                      child: Icon(
+                        Icons.my_location_rounded,
+                        color: primaryTeal,
+                        size: 34,
+                      ),
+                    ),
+                    ..._shopMarkers,
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              bottom: 100,
+              right: 20,
+              child: FloatingActionButton(
+                mini: true,
+                backgroundColor: Colors.white,
+                elevation: 6,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                onPressed: _getCurrentLocation,
+                child: Icon(
+                  Icons.my_location_rounded,
+                  color: primaryTeal,
+                  size: 28,
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AllSalonsPage()),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryTeal,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      elevation: 4,
+                    ),
+                    child: Text(
+                      "View All Nearby Shops",
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHomeStack() {
-    final double sheetHeightPixels =
-        MediaQuery.of(context).size.height * _sheetPosition;
-    final double buttonOpacity = _sheetPosition > 0.8 ? 0.0 : 1.0;
-
-    return Stack(
+  Widget _buildSectionHeader(String title, {required VoidCallback onSeeAll}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        FlutterMap(
-          mapController: _mapController,
-          options: MapOptions(
-            initialCenter: _currentLocation,
-            initialZoom: 14.0,
-            interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-          ),
+        Row(
           children: [
-            TileLayer(
-              urlTemplate:
-              'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-              subdomains: const ['a', 'b', 'c'],
-              userAgentPackageName: 'com.ruturaj.barberapp',
-              tileProvider: CancellableNetworkTileProvider(),
+            Icon(Icons.stars, color: accentOrange, size: 26),
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: textDark,
+              ),
             ),
-            MarkerLayer(markers: [
-              Marker(
-                  point: _currentLocation,
-                  width: 60,
-                  height: 60,
-                  child: _buildUserLocationPin()),
-              ..._shopMarkers,
-            ]),
           ],
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 150,
-          child: IgnorePointer(
-              child: Container(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withOpacity(0.9),
-                            Colors.white.withOpacity(0.0)
-                          ])))),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: const [
-                      BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 10,
-                          offset: Offset(0, 4))
-                    ]),
-                child: TextField(
-                    decoration: InputDecoration(
-                        hintText: "Search salon, service...",
-                        hintStyle: const TextStyle(color: Colors.black38),
-                        prefixIcon:
-                        const Icon(Icons.search, color: Colors.orange),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 14))),
-              ),
+        GestureDetector(
+          onTap: onSeeAll,
+          child: Text(
+            "See All",
+            style: GoogleFonts.poppins(
+              color: primaryTeal,
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
             ),
           ),
         ),
-        DraggableScrollableSheet(
-          controller: _sheetController,
-          initialChildSize: _minSheetSize,
-          minChildSize: _minSheetSize,
-          maxChildSize: _maxSheetSize,
-          builder: (context, scrollController) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 20,
-                      spreadRadius: 2,
-                      offset: Offset(0, -5))
+      ],
+    );
+  }
+
+  Widget _buildSalonList() {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _salonsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: SpinKitPulsingGrid(color: Color(0xFF147D73), size: 50.0));
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text("Error: ${snapshot.error}"));
+        }
+
+        final salons = snapshot.data ?? [];
+        if (salons.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 60),
+            child: Center(
+              child: Text(
+                "No salons found",
+                style: TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          children: salons.map((salon) => _buildSalonCard(salon)).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildSalonCard(Map<String, dynamic> salon) {
+    final distance = _calculateDistance(salon['latitude'], salon['longitude']);
+
+    // 🟢 Fetch the pre-calculated rating and total_reviews directly from the DB
+    final double rating = (salon['rating'] as num?)?.toDouble() ?? 0.0;
+    final int reviewCount = (salon['total_reviews'] as num?)?.toInt() ?? 0;
+
+    final hasHighRating = rating >= 4.5 && reviewCount > 0;
+    final isOpen = salon['is_open'] == true;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: InkWell(
+        onTap: () => _navigateToDetails(salon),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.network(
+                      _getFirstImage(salon['image_urls']),
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 100,
+                        height: 100,
+                        color: Colors.grey.shade200,
+                        child: const Icon(Icons.image_not_supported, size: 40, color: Colors.grey),
+                      ),
+                    ),
+                  ),
+                  if (hasHighRating)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: accentOrange,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          "Popular",
+                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
                 ],
               ),
-              child: SingleChildScrollView(
-                controller: scrollController,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(0, 20, 0, 80),
+              const SizedBox(width: 16),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
-                        child: Container(
-                            width: 40,
-                            height: 4,
-                            margin: const EdgeInsets.only(bottom: 20),
-                            decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: BorderRadius.circular(2)))),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                  "Morning, ${user?.userMetadata?['full_name']?.split(' ').first ?? 'User'}!",
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black87)),
-                              Text("Find your nearest salon",
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 14, color: Colors.black54)),
-                            ],
+                    Text(
+                      salon['name']?.toString() ?? 'Unnamed Salon',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: textDark,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.star, color: accentOrange, size: 16),
+                        Text(
+                          " ${rating.toStringAsFixed(1)} ",
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                        Text(
+                          "($reviewCount)",
+                          style: TextStyle(color: textGray, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.location_on, color: textGray, size: 14),
+                            Text(
+                              " ${distance.toStringAsFixed(1)} km",
+                              style: TextStyle(color: textGray, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          isOpen ? "Open Now" : "Closed",
+                          style: GoogleFonts.poppins(
+                            color: isOpen ? Colors.green : Colors.red,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
-                          Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                        color: Colors.black12, blurRadius: 4)
-                                  ]),
-                              child: const Icon(Icons.notifications_outlined,
-                                  color: Colors.black))
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 24),
-
-                    // Filter Chips
-                    _buildCategoryFilters(),
-
-                    const SizedBox(height: 24),
-
-                    // --- TOP RATED SECTION ---
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        children: [
-                          Text("Top Rated",
-                              style: GoogleFonts.poppins(
-                                  fontSize: 18, fontWeight: FontWeight.bold)),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                                color: Colors.orange.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8)),
-                            child: Text(_selectedCategory,
-                                style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.orange,
-                                    fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox(
+                        height: 36,
+                        child: isOpen ? ElevatedButton(
+                          onPressed: () => _navigateToDetails(salon),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryTeal,
+                            shape: const StadiumBorder(),
+                            elevation: 0,
                           ),
-                          const Spacer(),
-                          const Icon(Icons.arrow_forward,
-                              size: 16, color: Colors.grey),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 200,
-                      child: FutureBuilder<List<Map<String, dynamic>>>(
-                        future: _salonsFuture,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const Center(
-                                child: CircularProgressIndicator(
-                                    color: Colors.orange));
-                          }
-                          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                            return const Center(
-                                child: Text("No top rated salons found"));
-                          }
-
-                          final salons = snapshot.data!;
-                          return ListView.separated(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            scrollDirection: Axis.horizontal,
-                            itemCount: salons.length,
-                            separatorBuilder: (_, __) =>
-                            const SizedBox(width: 16),
-                            itemBuilder: (context, index) {
-                              return _buildTopRatedCard(salons[index]);
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                    // -----------------------------------------------
-
-                    const SizedBox(height: 24),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text("Most Popular",
-                              style: GoogleFonts.poppins(
-                                  fontSize: 20, fontWeight: FontWeight.w600)),
-                          TextButton(
-                              onPressed: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) => const AllSalonsPage())),
-                              child: Text("See All",
-                                  style:
-                                  GoogleFonts.poppins(color: Colors.orange))),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: FutureBuilder<List<Map<String, dynamic>>>(
-                        future: _salonsFuture,
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) return const SizedBox();
-                          final salons = snapshot.data!;
-                          return Column(
-                              children: salons
-                                  .map((salon) => Padding(
-                                  padding:
-                                  const EdgeInsets.only(bottom: 16),
-                                  child: _salonCard(salon)))
-                                  .toList());
-                        },
+                          child: const Text(
+                            "Book Now",
+                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ) : Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Center(
+                            child: Text(
+                              "Closed",
+                              style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          },
-        ),
-        Positioned(
-          bottom: sheetHeightPixels + 20,
-          right: 20,
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
-            opacity: buttonOpacity,
-            child: FloatingActionButton(
-                heroTag: "btn_loc",
-                backgroundColor: Colors.white,
-                onPressed: _getCurrentLocation,
-                child: const Icon(Icons.my_location, color: Colors.black87)),
+            ],
           ),
         ),
-      ],
-    );
-  }
-
-  // --- TOP RATED CARD ---
-  Widget _buildTopRatedCard(Map<String, dynamic> salon) {
-    // FIX 3: Get first image safely
-    final String img = _getFirstImage(salon['image_urls']);
-
-    return GestureDetector(
-      onTap: () => _navigateToDetails(salon),
-      child: Container(
-        width: 160,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4))
-          ],
-          border: Border.all(color: Colors.grey[100]!),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Image
-            Expanded(
-              child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.network(
-                  img,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                      color: Colors.grey[200],
-                      child: const Icon(Icons.spa, color: Colors.grey)),
-                ),
-              ),
-            ),
-            // Details
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(salon['name'],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                          fontSize: 14, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.star, color: Colors.amber, size: 14),
-                      Text(
-                          " ${(salon['rating'] as num?)?.toDouble() ?? 0.0}",
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.bold)),
-                      Text(" (25)",
-                          style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-                    ],
-                  )
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
-  Widget _buildUserLocationPin() {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.2), shape: BoxShape.circle)),
-        Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-                color: Colors.blue,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black26, blurRadius: 5)
-                ])),
+  Widget _buildBottomNav() {
+    return BottomNavigationBar(
+      currentIndex: _selectedIndex,
+      selectedItemColor: primaryTeal,
+      unselectedItemColor: textGray,
+      showSelectedLabels: true,
+      showUnselectedLabels: true,
+      type: BottomNavigationBarType.fixed,
+      onTap: (i) {
+        setState(() => _selectedIndex = i);
+        _pageController.jumpToPage(i);
+      },
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: "Home"),
+        BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: "Bookings"),
+        BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: "Inbox"),
+        BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Profile"),
       ],
     );
   }
-
-  Widget _salonCard(Map<String, dynamic> salon) {
-    // FIX 4: Get first image safely
-    final String img = _getFirstImage(salon['image_urls']);
-
-    return GestureDetector(
-      onTap: () => _navigateToDetails(salon),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.grey[200]!),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4))
-            ]),
-        child: Row(
-          children: [
-            ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(img,
-                    width: 90,
-                    height: 90,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                        color: Colors.grey[200],
-                        child: const Icon(Icons.spa,
-                            color: Colors.grey, size: 40)))),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(salon['name'],
-                      style: GoogleFonts.poppins(
-                          fontSize: 18, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  Text(salon['address'] ?? '',
-                      style: const TextStyle(color: Colors.black54, fontSize: 13),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    const Icon(Icons.star, color: Colors.amber, size: 18),
-                    Text(
-                        " ${(salon['rating'] as num?)?.toDouble() ?? 0.0}",
-                        style: const TextStyle(fontWeight: FontWeight.w600))
-                  ]),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TriangleClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path();
-    path.moveTo(0, 0);
-    path.lineTo(size.width / 2, size.height);
-    path.lineTo(size.width, 0);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

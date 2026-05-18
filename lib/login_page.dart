@@ -4,110 +4,214 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'signin_page.dart';
 import 'signup_page.dart';
-import 'fill_profile_page.dart';
+import 'main.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  bool _isLoading = false;
+
+  // Modern Brand Colors matching your new theme
+  static const Color primaryTeal = Color(0xFF147D73);
+  static const Color lightTeal = Color(0xFF34D195);
+  static const Color textDark = Color(0xFF1E293B);
+
+  // The Web Client ID from Google Cloud Console
+  static const String _webClientId = '294768462523-ijkd535a5g4q86sfg7eg9q43i65g9sv6.apps.googleusercontent.com';
+
+  Future<void> _googleSignIn() async {
+    try {
+      // 1. Clear loading state immediately once browser opens
+      // (AuthWrapper handles the transition once logged in)
+      await Supabase.instance.client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'com.app.trimso://login-callback/',
+        queryParams: {'prompt': 'select_account'},
+      );
+    } catch (e) {
+      debugPrint("Google sign-in error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Google sign-in error: $e")),
+        );
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final width = size.width;
+    final height = size.height;
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            children: [
-              const SizedBox(height: 40),
-
-              // Illustration
-              Image.asset(
-                'assets/images/lets_you_in.png',  // Your local image file
-                height: 240,
-                fit: BoxFit.contain,  // Keeps aspect ratio like your screenshot
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.image_not_supported,
-                  size: 240,
-                  color: Colors.orange,
-                ),
-              ),
-
-              const SizedBox(height: 50),
-              Text(
-                "Let's you in",
-                style: GoogleFonts.poppins(
-                  fontSize: 48,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const Spacer(flex: 2),
-
-              // Facebook
-              _SocialButton(
-                icon: 'https://cdn.jsdelivr.net/npm/simple-icons@v13/icons/facebook.svg',
-                color: const Color(0xFF1877F2),
-                text: 'Continue with Facebook',
-                onTap: () => Supabase.instance.client.auth.signInWithOAuth(OAuthProvider.facebook),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Google
-              _SocialButton(
-                icon: 'https://cdn.jsdelivr.net/npm/simple-icons@v13/icons/google.svg',
-                text: 'Continue with Google',
-                onTap: () async {
-                  await Supabase.instance.client.auth.signInWithOAuth(OAuthProvider.google);
-                },
-
-              ),
-
-              const SizedBox(height: 50),
-              const Text("or", style: TextStyle(color: Colors.grey, fontSize: 16)),
-              const SizedBox(height: 30),
-
-              // Sign in with password
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignInPage())),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF6B00),
-                    elevation: 20,
-                    shadowColor: const Color(0xFFFF6B00).withOpacity(0.7),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                  ),
-                  child: Text(
-                    "Sign in with password",
-                    style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 40),
-
-              GestureDetector(
-                onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignUpPage())),
-                child: Text.rich(
-                  TextSpan(
-                    text: "Don't have an account? ",
-                    style: const TextStyle(color: Colors.grey),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [lightTeal, primaryTeal],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 30),
+                  child: Column(
                     children: [
-                      TextSpan(
-                        text: "Sign up",
-                        style: GoogleFonts.poppins(color: const Color(0xFFFF6B00), fontWeight: FontWeight.bold),
-                      )
+                      SizedBox(height: height * 0.04),
+
+                      // 1. App Logo Container
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(Icons.call_split_rounded, color: Colors.white, size: 45),
+                      ),
+
+                      SizedBox(height: 15),
+
+                      Text(
+                        "Trimso",
+                        style: GoogleFonts.poppins(
+                          fontSize: 42,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+
+                      Text(
+                        "Welcome back! Please login to continue",
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          color: Colors.white.withOpacity(0.9),
+                          fontSize: 14,
+                        ),
+                      ),
+
+                      SizedBox(height: height * 0.08),
+
+                      Text(
+                        "Let's you in",
+                        style: GoogleFonts.poppins(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+
+                      SizedBox(height: 35),
+
+                      if (_isLoading)
+                        const CircularProgressIndicator(color: Colors.white)
+                      else
+                        Column(
+                          children: [
+                            _SocialPillButton(
+                              svgString: _facebookSvg,
+                              text: 'Continue with Facebook',
+                              onTap: () async {
+                                try {
+                                  await Supabase.instance.client.auth.signInWithOAuth(OAuthProvider.facebook);
+                                } catch (e) {
+                                  debugPrint("FB Login Error: $e");
+                                }
+                              },
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _SocialPillButton(
+                              svgString: _googleSvg,
+                              text: 'Continue with Google',
+                              onTap: _googleSignIn,
+                            ),
+                          ],
+                        ),
+
+                      const SizedBox(height: 30),
+
+                      // Divider
+                      Row(
+                        children: [
+                          Expanded(child: Divider(color: Colors.white.withOpacity(0.3))),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text("or", style: TextStyle(color: Colors.white.withOpacity(0.7))),
+                          ),
+                          Expanded(child: Divider(color: Colors.white.withOpacity(0.3))),
+                        ],
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      // 5. Sign in with Password Button (Refined Shadow)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 60,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const SignInPage()));
+                          },
+                          icon: const Icon(Icons.lock_outline, color: Colors.white, size: 20),
+                          label: Text(
+                            "Sign in with email",
+                            style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black.withOpacity(0.2),
+                            elevation: 0,
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+
+                      SizedBox(height: height * 0.04),
+
+                      // Bottom Link
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => const SignUpPage()));
+                        },
+                        child: Text.rich(
+                          TextSpan(
+                            text: "Don't have an account? ",
+                            style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.8), fontSize: 14),
+                            children: [
+                              TextSpan(
+                                text: "Sign up",
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              )
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
                     ],
                   ),
                 ),
               ),
-
-              const Spacer(),
-            ],
+            ),
           ),
         ),
       ),
@@ -115,34 +219,50 @@ class LoginPage extends StatelessWidget {
   }
 }
 
-class _SocialButton extends StatelessWidget {
-  final String icon;
-  final Color? color;
+// --- REUSABLE SOCIAL PILL BUTTON ---
+class _SocialPillButton extends StatelessWidget {
+  final String svgString;
   final String text;
   final VoidCallback onTap;
 
-  const _SocialButton({required this.icon, this.color, required this.text, required this.onTap});
+  const _SocialPillButton({
+    required this.svgString,
+    required this.text,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
       height: 60,
-      child: OutlinedButton(
+      child: ElevatedButton(
         onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Colors.black26, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+          elevation: 0,
+          shape: const StadiumBorder(),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SvgPicture.network(icon, height: 28, width: 28, colorFilter: color != null ? ColorFilter.mode(color!, BlendMode.srcIn) : null),
-            const SizedBox(width: 16),
-            Text(text, style: GoogleFonts.poppins(fontSize: 17, color: Colors.black)),
+            SvgPicture.string(svgString, height: 26, width: 26),
+            const SizedBox(width: 12),
+            Text(
+              text,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
+
+// SVGs preserved from original
+const String _googleSvg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>''';
+const String _facebookSvg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#1877F2" d="M24 0C10.7 0 0 10.7 0 24c0 12 8.8 21.9 20.2 23.7V30.9h-6.1v-6.9h6.1v-5.3c0-6 3.6-9.3 9-9.3 2.6 0 5.3.5 5.3.5v5.9h-3c-3 0-3.9 1.9-3.9 3.8v4.5h6.6l-1.1 6.9h-5.5v16.8C39.2 45.9 48 36 48 24c0-13.3-10.7-24-24-24z"/><path fill="#FFF" d="M30.6 30.9l1.1-6.9h-6.6v-4.5c0-1.9.9-3.8 3.9-3.8h3v-5.9s-2.7-.5-5.3-.5c-5.4 0-9 3.3-9 9.3v5.3h-6.1v6.9h6.1v16.8c1.2.2 2.5.3 3.8.3 1.3 0 2.6-.1 3.8-.3V30.9h5.3z"/></svg>''';

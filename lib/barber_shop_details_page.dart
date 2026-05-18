@@ -4,11 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'map_page.dart'; // Must return Map<String, dynamic> with 'address', 'lat', 'lng'
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'map_page.dart';
 import 'barber_dashboard_page.dart';
+import 'owner_home_page.dart';
 
 class BarberShopDetailsPage extends StatefulWidget {
-  const BarberShopDetailsPage({super.key});
+  final int? shopId;
+
+  const BarberShopDetailsPage({super.key, this.shopId});
 
   @override
   State<BarberShopDetailsPage> createState() => _BarberShopDetailsPageState();
@@ -17,209 +21,173 @@ class BarberShopDetailsPage extends StatefulWidget {
 class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
   final _formKey = GlobalKey<FormState>();
 
-  // Basic Controllers
+  // --- Brand Colors ---
+  static const Color primaryTeal = Color(0xFF147D73);
+  static const Color textDark = Color(0xFF1E293B);
+  static const Color textGray = Color(0xFF64748B);
+
+  // --- Controllers ---
   final _shopNameCtrl = TextEditingController();
   final _shopPhoneCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
   final _facilitiesCtrl = TextEditingController();
-  final _locationCtrl = TextEditingController(); // Stores address string
+  final _locationCtrl = TextEditingController();
   final _buildingCtrl = TextEditingController();
   final _floorCtrl = TextEditingController();
 
-  // State Variables
   double? _latitude;
   double? _longitude;
-  List<File> _selectedImages = [];
   bool _isSaving = false;
+  bool _isLoadingData = true;
 
-  // Opening / Closing Times
-  TimeOfDay _openingTime = const TimeOfDay(hour: 9, minute: 0);   // Default 9:00 AM
-  TimeOfDay _closingTime = const TimeOfDay(hour: 21, minute: 0); // Default 9:00 PM
-
-  // Services
-  List<Map<String, TextEditingController>> _services = [];
-
-  // Staff
-  List<Map<String, TextEditingController>> _staff = [];
-
+  List<ShopImageWrapper> _galleryItems = [];
   final ImagePicker _picker = ImagePicker();
+
+  String? _selectedGenderType;
+  final List<String> _genderOptions = ['Male', 'Female', 'Unisex'];
+  TimeOfDay _openingTime = const TimeOfDay(hour: 9, minute: 0);
+  TimeOfDay _closingTime = const TimeOfDay(hour: 21, minute: 0);
+  List<Map<String, TextEditingController>> _services = [];
+  List<Map<String, TextEditingController>> _staff = [];
 
   @override
   void initState() {
     super.initState();
-    _addService(); // Start with one service field
-    _addStaff();   // Start with one staff field
-  }
-
-  @override
-  void dispose() {
-    _shopNameCtrl.dispose();
-    _shopPhoneCtrl.dispose();
-    _descriptionCtrl.dispose();
-    _facilitiesCtrl.dispose();
-    _locationCtrl.dispose();
-    _buildingCtrl.dispose();
-    _floorCtrl.dispose();
-
-    for (var service in _services) {
-      service['name']!.dispose();
-      service['price']!.dispose();
+    if (widget.shopId != null) {
+      _loadExistingData();
+    } else {
+      _addService();
+      _addStaff();
+      _isLoadingData = false;
     }
-    for (var member in _staff) {
-      member['name']!.dispose();
-      member['phone']!.dispose();
-      member['specialty']!.dispose();
+  }
+
+  Future<void> _loadExistingData() async {
+    try {
+      final shopData = await Supabase.instance.client
+          .from('barber_shops')
+          .select()
+          .eq('id', widget.shopId!)
+          .single();
+
+      final servicesData = await Supabase.instance.client
+          .from('services')
+          .select()
+          .eq('salon_id', widget.shopId!);
+
+      final staffData = await Supabase.instance.client
+          .from('staff')
+          .select()
+          .eq('salon_id', widget.shopId!);
+
+      if (mounted) {
+        setState(() {
+          _shopNameCtrl.text = shopData['name'] ?? '';
+          _shopPhoneCtrl.text = shopData['shop_phone'] ?? '';
+          _descriptionCtrl.text = shopData['description'] ?? '';
+          _facilitiesCtrl.text = shopData['facilities'] ?? '';
+          _locationCtrl.text = shopData['address'] ?? '';
+          _buildingCtrl.text = shopData['building_name'] ?? '';
+          _floorCtrl.text = shopData['floor_no'] ?? '';
+          _latitude = shopData['latitude'];
+          _longitude = shopData['longitude'];
+          _selectedGenderType = shopData['target_gender'];
+
+          if (shopData['image_urls'] != null) {
+            final List<dynamic> urls = shopData['image_urls'];
+            _galleryItems = urls.map((url) => ShopImageWrapper(url: url.toString())).toList();
+          }
+
+          if (shopData['opening_hours'] != null) {
+            final String hoursStr = shopData['opening_hours'].toString();
+            final parts = hoursStr.split(' - ');
+            if (parts.length == 2) {
+              _openingTime = _parseTimeString(parts[0]);
+              _closingTime = _parseTimeString(parts[1]);
+            }
+          }
+
+          _services = (servicesData as List).map((s) => {
+            'name': TextEditingController(text: s['name']),
+            'price': TextEditingController(text: s['price'].toString()),
+            'duration': TextEditingController(text: (s['duration_minutes'] ?? 30).toString()),
+          }).toList();
+
+          _staff = (staffData as List).map((s) => {
+            'name': TextEditingController(text: s['name']),
+            'phone': TextEditingController(text: s['phone'] ?? ''),
+            'specialty': TextEditingController(text: s['specialty'] ?? ''),
+          }).toList();
+
+          _isLoadingData = false;
+        });
+      }
+    } catch (e) {
+      if(mounted) setState(() => _isLoadingData = false);
     }
-    super.dispose();
   }
 
-  // Format TimeOfDay to 12-hour string with AM/PM
-  String _formatTimeOfDay(TimeOfDay time) {
-    final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
-    final minute = time.minute.toString().padLeft(2, '0');
-    final period = time.period == DayPeriod.am ? 'AM' : 'PM';
-    return '$hour:$minute $period';
-  }
-
-  // 1. Pick Images
+  // --- ADDED IMAGE COMPRESSION HERE ---
   Future<void> _pickImages() async {
-    final List<XFile> images = await _picker.pickMultiImage();
-    if (images.isNotEmpty) {
-      setState(() {
-        _selectedImages.addAll(images.map((x) => File(x.path)));
-      });
-    }
-  }
-
-  // 2. Open Map Picker
-  Future<void> _openMap() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const MapPickerPage()),
+    final List<XFile> images = await _picker.pickMultiImage(
+      imageQuality: 60, // Compresses image to 60% quality
+      maxWidth: 1080,   // Resizes large images to a max width of 1080px
+      maxHeight: 1080,  // Resizes large images to a max height of 1080px
     );
 
-    if (result != null && result is Map<String, dynamic>) {
+    if (images.isNotEmpty) {
       setState(() {
-        _locationCtrl.text = result['address'] ?? 'Unknown Location';
-        _latitude = result['lat'] as double?;
-        _longitude = result['lng'] as double?;
+        for (var xFile in images) {
+          _galleryItems.add(ShopImageWrapper(file: File(xFile.path)));
+        }
       });
     }
   }
 
-  // 3. Upload Images to Supabase Storage
-  Future<List<String>> _uploadImages(String userId) async {
-    List<String> uploadedUrls = [];
-    final storage = Supabase.instance.client.storage.from('shop_images');
-
-    for (var image in _selectedImages) {
-      final fileName =
-          '$userId/${DateTime.now().millisecondsSinceEpoch}_${image.path.split(Platform.isAndroid ? '/' : '/').last}';
-      try {
-        await storage.upload(fileName, image);
-        final imageUrl = storage.getPublicUrl(fileName);
-        uploadedUrls.add(imageUrl);
-      } catch (e) {
-        debugPrint("Image upload failed: $e");
-      }
-    }
-    return uploadedUrls;
-  }
-
-  // 4. Add Service
-  void _addService() {
+  void _setAsMainImage(int index) {
     setState(() {
-      _services.add({
-        'name': TextEditingController(),
-        'price': TextEditingController(),
-      });
+      final item = _galleryItems.removeAt(index);
+      _galleryItems.insert(0, item);
     });
   }
 
-  // 5. Remove Service
-  void _removeService(int index) {
-    setState(() {
-      _services[index]['name']!.dispose();
-      _services[index]['price']!.dispose();
-      _services.removeAt(index);
-    });
+  void _removeImage(int index) {
+    setState(() => _galleryItems.removeAt(index));
   }
 
-  // 6. Add Staff
-  void _addStaff() {
-    setState(() {
-      _staff.add({
-        'name': TextEditingController(),
-        'phone': TextEditingController(),
-        'specialty': TextEditingController(),
-      });
-    });
-  }
-
-  // 7. Remove Staff
-  void _removeStaff(int index) {
-    setState(() {
-      _staff[index]['name']!.dispose();
-      _staff[index]['phone']!.dispose();
-      _staff[index]['specialty']!.dispose();
-      _staff.removeAt(index);
-    });
-  }
-
-  // 8. Save Shop Details
   Future<void> _saveShopDetails() async {
     if (!_formKey.currentState!.validate()) return;
-
-    if (_latitude == null || _longitude == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please pick a location on the map")),
-      );
+    if (_galleryItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please select at least one image")));
       return;
-    }
-
-    if (_selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select at least one shop image")),
-      );
-      return;
-    }
-
-    // Validate services
-    for (var service in _services) {
-      if (service['name']!.text.trim().isEmpty ||
-          service['price']!.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  "Please fill all service details or remove empty ones")),
-        );
-        return;
-      }
     }
 
     setState(() => _isSaving = true);
-
     final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("You must be logged in to add a shop.")),
-      );
-      setState(() => _isSaving = false);
-      return;
-    }
+    if (userId == null) return;
 
     try {
-      // Upload images
-      final imageUrls = await _uploadImages(userId);
+      List<String> finalImageUrls = [];
+      final storage = Supabase.instance.client.storage.from('avatars');
 
-      // Format opening hours string
-      final openingHours =
-          '${_formatTimeOfDay(_openingTime)} - ${_formatTimeOfDay(_closingTime)}';
+      int i = 0;
+      for (var item in _galleryItems) {
+        if (item.isNetwork) {
+          finalImageUrls.add(item.url!);
+        } else if (item.isFile) {
+          i++;
+          final fileExt = item.file!.path.split('.').last;
+          final fileName = 'shops/$userId/${DateTime.now().millisecondsSinceEpoch}_$i.$fileExt';
 
-      // Insert shop record
-      final salonResponse = await Supabase.instance.client
-          .from('barber_shops')
-          .insert({
+          await storage.upload(fileName, item.file!);
+          final imageUrl = storage.getPublicUrl(fileName);
+          finalImageUrls.add(imageUrl);
+        }
+      }
+
+      final openingHours = '${_formatTimeOfDay(_openingTime)} - ${_formatTimeOfDay(_closingTime)}';
+
+      final Map<String, dynamic> shopData = {
         'owner_id': userId,
         'name': _shopNameCtrl.text.trim(),
         'shop_phone': _shopPhoneCtrl.text.trim(),
@@ -231,34 +199,38 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
         'description': _descriptionCtrl.text.trim(),
         'opening_hours': openingHours,
         'facilities': _facilitiesCtrl.text.trim(),
-        'image_urls': imageUrls,
-        'is_open': true,
-        'today_offer': '',
-        'recruitment_message': '',
-        'rating': 0.0,
-      })
-          .select()
-          .single();
+        'image_urls': finalImageUrls,
+        'target_gender': _selectedGenderType,
+      };
 
-      final salonId = salonResponse['id'] as int;
-
-      // Insert services
-      for (var service in _services) {
-        await Supabase.instance.client.from('services').insert({
-          'salon_id': salonId,
-          'name': service['name']!.text.trim(),
-          'price':
-          double.tryParse(service['price']!.text.trim()) ?? 0.0,
-        });
+      int salonId;
+      if (widget.shopId == null) {
+        shopData['is_open'] = true;
+        shopData['rating'] = 0.0;
+        final res = await Supabase.instance.client.from('barber_shops').insert(shopData).select().single();
+        salonId = res['id'];
+      } else {
+        await Supabase.instance.client.from('barber_shops').update(shopData).eq('id', widget.shopId!);
+        salonId = widget.shopId!;
+        await Supabase.instance.client.from('services').delete().eq('salon_id', salonId);
+        await Supabase.instance.client.from('staff').delete().eq('salon_id', salonId);
       }
 
-      // Insert staff (only if name is provided)
+      for (var service in _services) {
+        if (service['name']!.text.isNotEmpty) {
+          await Supabase.instance.client.from('services').insert({
+            'salon_id': salonId,
+            'name': service['name']!.text.trim(),
+            'price': double.tryParse(service['price']!.text.trim()) ?? 0.0,
+            'duration_minutes': int.tryParse(service['duration']?.text.trim() ?? '30') ?? 30,
+          });
+        }
+      }
       for (var member in _staff) {
-        final name = member['name']!.text.trim();
-        if (name.isNotEmpty) {
+        if (member['name']!.text.isNotEmpty) {
           await Supabase.instance.client.from('staff').insert({
             'salon_id': salonId,
-            'name': name,
+            'name': member['name']!.text.trim(),
             'phone': member['phone']!.text.trim(),
             'specialty': member['specialty']!.text.trim(),
           });
@@ -266,50 +238,73 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Shop saved successfully! Welcome to your dashboard."),
-            backgroundColor: Colors.green,
-          ),
-        );
-
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const BarberDashboardPage()),
-              (route) => false,
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Shop Saved!"), backgroundColor: Colors.green));
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const OwnerHomePage()),
+          );
+        }
       }
+      return;
     } catch (e) {
-      debugPrint("Save Error: $e");
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Error saving shop: $e"),
-            backgroundColor: Colors.red,
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+        setState(() => _isSaving = false);
       }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  TimeOfDay _parseTimeString(String timeStr) {
+    try {
+      final parts = timeStr.trim().split(' ');
+      if (parts.length != 2) return const TimeOfDay(hour: 9, minute: 0);
+      final timeParts = parts[0].split(':');
+      int hour = int.parse(timeParts[0]);
+      int minute = int.parse(timeParts[1]);
+      bool isPM = parts[1].toUpperCase() == 'PM';
+      if (isPM && hour < 12) hour += 12;
+      if (!isPM && hour == 12) hour = 0;
+      return TimeOfDay(hour: hour, minute: minute);
+    } catch (_) {
+      return const TimeOfDay(hour: 9, minute: 0);
+    }
+  }
+
+  String _formatTimeOfDay(TimeOfDay t) {
+    final hour = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final min = t.minute.toString().padLeft(2, '0');
+    final per = t.period == DayPeriod.am ? 'AM' : 'PM';
+    return '$hour:$min $per';
+  }
+
+  void _addService() { setState(() => _services.add({'name': TextEditingController(), 'price': TextEditingController(), 'duration': TextEditingController(text: '30')})); }
+  void _removeService(int index) { setState(() => _services.removeAt(index)); }
+  void _addStaff() { setState(() => _staff.add({'name': TextEditingController(), 'phone': TextEditingController(), 'specialty': TextEditingController()})); }
+  void _removeStaff(int index) { setState(() => _staff.removeAt(index)); }
+
+  Future<void> _openMap() async {
+    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => const MapPickerPage()));
+    if (result != null && result is Map<String, dynamic>) {
+      setState(() {
+        _locationCtrl.text = result['address'] ?? '';
+        _latitude = result['lat'];
+        _longitude = result['lng'];
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingData) return const Scaffold(body: Center(child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0)));
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          "Add Shop Details",
-          style: GoogleFonts.poppins(
-              color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-        iconTheme: const IconThemeData(color: Colors.black),
-      ),
+      appBar: AppBar(title: Text("Shop Details", style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.bold)), backgroundColor: Colors.white, elevation: 0, leading: const BackButton(color: textDark)),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(24),
         child: Form(
           key: _formKey,
           child: Column(
@@ -319,420 +314,59 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
               const SizedBox(height: 16),
               _buildTextField("Phone Number", _shopPhoneCtrl, isPhone: true),
               const SizedBox(height: 16),
-              _buildTextField("Description", _descriptionCtrl,
-                  isMultiline: true),
-              const SizedBox(height: 24),
-              const Divider(color: Colors.black26),
+              _buildSectionTitle("Salon Type"),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedGenderType,
+                decoration: _inputDecoration("Select Type"),
+                items: _genderOptions.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                onChanged: (val) => setState(() => _selectedGenderType = val),
+                validator: (val) => val == null ? 'Required' : null,
+              ),
               const SizedBox(height: 16),
-
-              Text("Location Details",
-                  style: GoogleFonts.poppins(
-                      color: Colors.orange,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600)),
+              _buildTextField("Description", _descriptionCtrl, isMultiline: true),
+              const SizedBox(height: 24),
+              _buildSectionTitle("Location Details"),
               const SizedBox(height: 12),
-
               GestureDetector(
                 onTap: _openMap,
                 child: AbsorbPointer(
                   child: TextFormField(
                     controller: _locationCtrl,
-                    style: const TextStyle(color: Colors.black),
-                    validator: (val) =>
-                    val == null || val.isEmpty ? "Required" : null,
-                    decoration: InputDecoration(
-                      labelText: "Shop Address (Tap to Pick)",
-                      labelStyle: const TextStyle(color: Colors.black54),
-                      filled: true,
-                      fillColor: Colors.grey[100],
-                      suffixIcon:
-                      const Icon(Icons.map, color: Colors.orange),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
+                    validator: (val) => val!.isEmpty ? "Required" : null,
+                    decoration: _inputDecoration("Shop Address (Tap to Pick)").copyWith(suffixIcon: const Icon(Icons.map, color: primaryTeal)),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-
-              Row(
-                children: [
-                  Expanded(
-                      child: _buildTextField("Building Name", _buildingCtrl)),
-                  const SizedBox(width: 16),
-                  Expanded(child: _buildTextField("Floor No", _floorCtrl)),
-                ],
-              ),
-
+              Row(children: [Expanded(child: _buildTextField("Building", _buildingCtrl)), const SizedBox(width: 16), Expanded(child: _buildTextField("Floor", _floorCtrl))]),
               const SizedBox(height: 24),
-              const Divider(color: Colors.black26),
-              const SizedBox(height: 16),
-
-              Text("Opening Hours",
-                  style: GoogleFonts.poppins(
-                      color: Colors.orange,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600)),
+              _buildSectionTitle("Opening Hours"),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () async {
-                        final picked = await showTimePicker(
-                          context: context,
-                          initialTime: _openingTime,
-                          builder: (context, child) {
-                            return MediaQuery(
-                              data: MediaQuery.of(context)
-                                  .copyWith(alwaysUse24HourFormat: false),
-                              child: Theme(
-                                data: Theme.of(context).copyWith(
-                                  colorScheme: const ColorScheme.light(
-                                    primary: Colors.orange,
-                                    onPrimary: Colors.white,
-                                  ),
-                                ),
-                                child: child!,
-                              ),
-                            );
-                          },
-                        );
-                        if (picked != null) {
-                          setState(() => _openingTime = picked);
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[100],
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey[300]!),
-                          boxShadow: [
-                            BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4)),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("Open",
-                                style: GoogleFonts.poppins(
-                                    color: Colors.orangeAccent,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 12),
-                            Text(
-                              _formatTimeOfDay(_openingTime),
-                              style: GoogleFonts.poppins(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.orange),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child:
-                    Text("—", style: TextStyle(fontSize: 36, color: Colors.grey)),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () async {
-                        final picked = await showTimePicker(
-                          context: context,
-                          initialTime: _closingTime,
-                          builder: (context, child) {
-                            return MediaQuery(
-                              data: MediaQuery.of(context)
-                                  .copyWith(alwaysUse24HourFormat: false),
-                              child: Theme(
-                                data: Theme.of(context).copyWith(
-                                  colorScheme: const ColorScheme.light(
-                                    primary: Colors.orange,
-                                    onPrimary: Colors.white,
-                                  ),
-                                ),
-                                child: child!,
-                              ),
-                            );
-                          },
-                        );
-                        if (picked != null) {
-                          setState(() => _closingTime = picked);
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[100],
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey[300]!),
-                          boxShadow: [
-                            BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4)),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("Close",
-                                style: GoogleFonts.poppins(
-                                    color: Colors.orangeAccent,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 12),
-                            Text(
-                              _formatTimeOfDay(_closingTime),
-                              style: GoogleFonts.poppins(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.orange),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Text(
-                  "${_formatTimeOfDay(_openingTime)} - ${_formatTimeOfDay(_closingTime)}",
-                  style:
-                  GoogleFonts.poppins(fontSize: 17, color: Colors.black87),
-                ),
-              ),
-
+              Row(children: [
+                Expanded(child: InkWell(onTap: () async { final t = await showTimePicker(context: context, initialTime: _openingTime); if(t!=null) setState(()=>_openingTime=t); }, child: _buildTimeBox("Open", _openingTime))),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Text("—", style: TextStyle(fontSize: 24, color: textGray))),
+                Expanded(child: InkWell(onTap: () async { final t = await showTimePicker(context: context, initialTime: _closingTime); if(t!=null) setState(()=>_closingTime=t); }, child: _buildTimeBox("Close", _closingTime))),
+              ]),
               const SizedBox(height: 24),
-              const Divider(color: Colors.black26),
-              const SizedBox(height: 16),
-
-              Text(
-                  "Facilities (comma-separated, e.g., AC, Parking, WiFi)",
-                  style: GoogleFonts.poppins(
-                      color: Colors.orange,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              _buildTextField("Facilities", _facilitiesCtrl),
-
+              _buildSectionTitle("Services"),
+              ..._services.asMap().entries.map((entry) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Row(children: [
+                Expanded(child: _buildTextField("Service", entry.value['name']!)), const SizedBox(width: 8),
+                Expanded(flex: 0, child: SizedBox(width: 80, child: _buildTextField("Price", entry.value['price']!, isNumeric: true))), const SizedBox(width: 8),
+                Expanded(flex: 0, child: SizedBox(width: 80, child: _buildTextField("Mins", entry.value['duration']!, isNumeric: true))),
+                IconButton(onPressed: () => _removeService(entry.key), icon: const Icon(Icons.remove_circle_outline, color: Colors.red)),
+              ]))),
+              TextButton.icon(onPressed: _addService, icon: const Icon(Icons.add, color: primaryTeal), label: const Text("Add Service", style: TextStyle(color: primaryTeal))),
               const SizedBox(height: 24),
-              const Divider(color: Colors.black26),
-              const SizedBox(height: 16),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Services",
-                      style: GoogleFonts.poppins(
-                          color: Colors.orange,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                  IconButton(
-                    onPressed: _addService,
-                    icon: const Icon(Icons.add_circle_outline,
-                        color: Colors.orange),
-                  ),
-                ],
-              ),
+              _buildSectionTitle("Shop Photos"),
+              const Text("The first image is your showcase photo. Long press to reorder.", style: TextStyle(fontSize: 12, color: textGray)),
               const SizedBox(height: 12),
-
-              ..._services.asMap().entries.map((entry) {
-                int index = entry.key;
-                var service = entry.value;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                          child: _buildTextField(
-                              "Service Name", service['name']!)),
-                      const SizedBox(width: 16),
-                      Expanded(
-                          child: _buildTextField("Price", service['price']!,
-                              isNumeric: true)),
-                      if (_services.length > 1)
-                        IconButton(
-                          onPressed: () => _removeService(index),
-                          icon: const Icon(Icons.remove_circle_outline,
-                              color: Colors.red),
-                        ),
-                    ],
-                  ),
-                );
-              }).toList(),
-
-              const SizedBox(height: 24),
-              const Divider(color: Colors.black26),
-              const SizedBox(height: 16),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Staff Members (Optional)",
-                      style: GoogleFonts.poppins(
-                          color: Colors.orange,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                  IconButton(
-                    onPressed: _addStaff,
-                    icon: const Icon(Icons.add_circle_outline,
-                        color: Colors.orange),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              ..._staff.asMap().entries.map((entry) {
-                int index = entry.key;
-                var member = entry.value;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildOptionalTextField(
-                          "Staff Name (Optional)", member['name']!),
-                      const SizedBox(height: 8),
-                      _buildOptionalTextField(
-                          "Phone (Optional)", member['phone']!,
-                          isPhone: true),
-                      const SizedBox(height: 8),
-                      _buildOptionalTextField(
-                          "Specialty (Optional)", member['specialty']!),
-                      if (_staff.length > 1)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: IconButton(
-                            onPressed: () => _removeStaff(index),
-                            icon: const Icon(Icons.remove_circle_outline,
-                                color: Colors.red),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              }).toList(),
-
-              const SizedBox(height: 24),
-              const Divider(color: Colors.black26),
-              const SizedBox(height: 16),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Shop Photos",
-                      style: GoogleFonts.poppins(
-                          color: Colors.orange,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                  IconButton(
-                    onPressed: _pickImages,
-                    icon: const Icon(Icons.add_a_photo, color: Colors.black),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              if (_selectedImages.isNotEmpty)
-                SizedBox(
-                  height: 120,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _selectedImages.length,
-                    itemBuilder: (ctx, index) {
-                      return Stack(
-                        children: [
-                          Container(
-                            margin: const EdgeInsets.only(right: 12),
-                            width: 120,
-                            height: 120,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              image: DecorationImage(
-                                  image: FileImage(_selectedImages[index]),
-                                  fit: BoxFit.cover),
-                            ),
-                          ),
-                          Positioned(
-                            top: 4,
-                            right: 12,
-                            child: GestureDetector(
-                              onTap: () => setState(
-                                      () => _selectedImages.removeAt(index)),
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Colors.black54,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.close,
-                                    color: Colors.white, size: 18),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                )
-              else
-                Container(
-                  height: 120,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey[300]!),
-                    borderRadius: BorderRadius.circular(12),
-                    color: Colors.grey[50],
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.image_not_supported_outlined,
-                          size: 48, color: Colors.grey),
-                      const SizedBox(height: 8),
-                      Text("No images selected",
-                          style: GoogleFonts.poppins(color: Colors.grey)),
-                    ],
-                  ),
-                ),
-
-              const SizedBox(height: 50),
-
+              _buildImageSection(),
+              const SizedBox(height: 40),
               ElevatedButton(
                 onPressed: _isSaving ? null : _saveShopDetails,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  disabledBackgroundColor: Colors.orange.withOpacity(0.5),
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                child: _isSaving
-                    ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2.5),
-                )
-                    : Text(
-                  "Save Shop Details",
-                  style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white),
-                ),
+                style: ElevatedButton.styleFrom(backgroundColor: primaryTeal, minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                child: _isSaving ? const SpinKitPulsingGrid(color: Colors.white, size: 24.0) : const Text("Save Shop Details", style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 40),
             ],
@@ -742,57 +376,154 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller,
-      {bool isPhone = false,
-        bool isNumeric = false,
-        bool isMultiline = false}) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: isPhone
-          ? TextInputType.phone
-          : (isNumeric
-          ? TextInputType.number
-          : (isMultiline ? TextInputType.multiline : TextInputType.text)),
-      maxLines: isMultiline ? null : 1,
-      minLines: isMultiline ? 3 : 1,
-      style: const TextStyle(color: Colors.black),
-      validator: (val) =>
-      (val == null || val.isEmpty) && label.isNotEmpty ? "Required" : null,
-      decoration: InputDecoration(
-        labelText: label.isEmpty ? null : label,
-        labelStyle: const TextStyle(color: Colors.black54),
-        filled: true,
-        fillColor: Colors.grey[100],
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.orange, width: 2),
-        ),
-      ),
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(title, style: GoogleFonts.poppins(color: primaryTeal, fontSize: 16, fontWeight: FontWeight.w600)),
     );
   }
 
-  Widget _buildOptionalTextField(String label, TextEditingController controller,
-      {bool isPhone = false}) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
-      style: const TextStyle(color: Colors.black),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: Colors.black54),
-        filled: true,
-        fillColor: Colors.grey[100],
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.orange, width: 2),
-        ),
-      ),
+  InputDecoration _inputDecoration(String label) {
+    return InputDecoration(
+      labelText: label, labelStyle: const TextStyle(color: textGray), filled: true, fillColor: const Color(0xFFF8FAFC),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[200]!)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey[200]!)),
     );
   }
+
+  Widget _buildTextField(String label, TextEditingController controller, {bool isPhone = false, bool isNumeric = false, bool isMultiline = false}) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: isPhone ? TextInputType.phone : (isNumeric ? TextInputType.number : (isMultiline ? TextInputType.multiline : TextInputType.text)),
+      maxLines: isMultiline ? null : 1, minLines: isMultiline ? 3 : 1,
+      validator: (val) => val!.isEmpty ? "Required" : null,
+      decoration: _inputDecoration(label),
+    );
+  }
+
+  Widget _buildTimeBox(String label, TimeOfDay time) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey[200]!)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: textGray)),
+        const SizedBox(height: 4),
+        Text(_formatTimeOfDay(time), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+      ]),
+    );
+  }
+
+  // --- ADDED FOOTER TO REORDERABLE LIST VIEW ---
+  Widget _buildImageSection() {
+    return Column(
+      children: [
+        if (_galleryItems.isNotEmpty)
+          SizedBox(
+            height: 140, // Slightly adjusted to give space to shadow/badges
+            child: ReorderableListView(
+              scrollDirection: Axis.horizontal,
+              onReorder: (oldIndex, newIndex) {
+                setState(() {
+                  if (oldIndex < newIndex) newIndex -= 1;
+                  final item = _galleryItems.removeAt(oldIndex);
+                  _galleryItems.insert(newIndex, item);
+                });
+              },
+              // The footer sits at the end and is non-reorderable!
+              footer: GestureDetector(
+                onTap: _pickImages,
+                child: Container(
+                  width: 100,
+                  margin: const EdgeInsets.only(left: 8, right: 8, bottom: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey[300]!, style: BorderStyle.solid),
+                  ),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.add_photo_alternate, color: textGray, size: 30),
+                      SizedBox(height: 8),
+                      Text("Add More", style: TextStyle(color: textGray, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+              children: [
+                for (int i = 0; i < _galleryItems.length; i++)
+                  _ImageCard(
+                    key: ValueKey(_galleryItems[i]),
+                    item: _galleryItems[i],
+                    isMain: i == 0,
+                    onDelete: () => _removeImage(i),
+                    onSetMain: i == 0 ? null : () => _setAsMainImage(i),
+                  ),
+              ],
+            ),
+          )
+        else
+          GestureDetector(
+            onTap: _pickImages,
+            child: Container(
+              height: 120, width: double.infinity,
+              decoration: BoxDecoration(border: Border.all(color: Colors.grey[300]!, style: BorderStyle.solid), borderRadius: BorderRadius.circular(12), color: const Color(0xFFF8FAFC)),
+              child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo, size: 40, color: textGray), Text("Add Shop Photos", style: TextStyle(color: textGray))]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ImageCard extends StatelessWidget {
+  final ShopImageWrapper item;
+  final bool isMain;
+  final VoidCallback onDelete;
+  final VoidCallback? onSetMain;
+
+  const _ImageCard({required Key key, required this.item, required this.isMain, required this.onDelete, this.onSetMain}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 130, margin: const EdgeInsets.only(right: 12, bottom: 10),
+      child: Stack(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: item.isNetwork
+              ? Image.network(item.url!, fit: BoxFit.cover, height: 130, width: 130)
+              : Image.file(item.file!, fit: BoxFit.cover, height: 130, width: 130),
+        ),
+        if (isMain)
+          Positioned(
+              top: 8, left: 8,
+              child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFF147D73), borderRadius: BorderRadius.circular(4)),
+                  child: const Text("MAIN", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))
+              )
+          ),
+        Positioned(
+            top: 4, right: 4,
+            child: GestureDetector(
+                onTap: onDelete,
+                child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                    child: const Icon(Icons.close, color: Colors.white, size: 16)
+                )
+            )
+        ),
+      ]),
+    );
+  }
+}
+
+class ShopImageWrapper {
+  final String? url;
+  final File? file;
+  ShopImageWrapper({this.url, this.file});
+  bool get isNetwork => url != null;
+  bool get isFile => file != null;
 }

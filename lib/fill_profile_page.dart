@@ -6,12 +6,22 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+// Import your existing pages
 import 'home_page.dart';
 import 'login_page.dart';
 import 'barber_shop_details_page.dart';
+import 'main.dart'; // for AuthWrapper
+
 
 class FillProfilePage extends StatefulWidget {
-  const FillProfilePage({super.key});
+  final bool isEditMode;
+
+  const FillProfilePage({
+    super.key,
+    this.isEditMode = false,
+  });
 
   @override
   State<FillProfilePage> createState() => _FillProfilePageState();
@@ -21,12 +31,23 @@ class _FillProfilePageState extends State<FillProfilePage> {
   final _fullNameCtrl = TextEditingController();
   final _usernameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+
+  // Brand Palette
+  static const Color primaryTeal = Color(0xFF147D73);
+  static const Color lightTeal = Color(0xFF34D195);
+  static const Color accentOrange = Color(0xFFF59E0B);
+
   String? _fullPhoneNumber;
+  String? _existingPhone;
+  String? _existingAvatarUrl;
 
   DateTime? _selectedDate;
   String _gender = 'Male';
-  String _userType = 'Customer'; // New field for user type
+  String _userType = 'Customer';
   File? _profileImage;
+
+  bool _isLoading = false;
+  bool _phoneError = false;
 
   final picker = ImagePicker();
 
@@ -37,339 +58,318 @@ class _FillProfilePageState extends State<FillProfilePage> {
     if (user?.email != null) {
       _emailCtrl.text = user!.email!;
     }
+    if (widget.isEditMode) {
+      _loadExistingProfile();
+    }
+  }
+
+  // --- LOGIC PRESERVED ---
+  Future<void> _loadExistingProfile() async {
+    setState(() => _isLoading = true);
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) { Navigator.pop(context); return; }
+    try {
+      final response = await Supabase.instance.client.from('profiles').select().eq('id', user.id).maybeSingle();
+      if (response != null && mounted) {
+        setState(() {
+          _fullNameCtrl.text = response['full_name'] ?? '';
+          _usernameCtrl.text = response['username'] ?? '';
+          _existingPhone = response['phone'];
+          _selectedDate = response['birthday'] != null ? DateTime.tryParse(response['birthday']) : null;
+          _gender = response['gender'] ?? 'Male';
+          _userType = response['user_type'] ?? 'Customer';
+          _existingAvatarUrl = response['avatar_url'];
+          _isLoading = false;
+        });
+      } else { setState(() => _isLoading = false); }
+    } catch (e) { if (mounted) setState(() => _isLoading = false); }
   }
 
   Future<void> _pickImage() async {
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null && mounted) {
-      setState(() => _profileImage = File(pickedFile.path));
-    }
+    if (pickedFile != null && mounted) { setState(() => _profileImage = File(pickedFile.path)); }
   }
 
   Future<void> _selectDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2000),
+      initialDate: _selectedDate ?? DateTime(2000),
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
       builder: (context, child) => Theme(
         data: ThemeData.light().copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: Colors.orange,
-            onPrimary: Colors.white,
-            surface: Colors.white,
-            onSurface: Colors.black,
-          ),
+          colorScheme: const ColorScheme.light(primary: primaryTeal, onPrimary: Colors.white),
         ),
         child: child!,
       ),
     );
-    if (picked != null) {
-      setState(() => _selectedDate = picked);
-    }
+    if (picked != null && mounted) { setState(() => _selectedDate = picked); }
+  }
+
+  bool _isValidIndianMobile(String? phone) {
+    if (phone == null || phone.isEmpty) return false;
+    String cleaned = phone.replaceAll(RegExp(r'^\+?91'), '').trim();
+    return RegExp(r'^[6-9]\d{9}$').hasMatch(cleaned);
   }
 
   Future<void> _saveProfile() async {
-    if (_fullNameCtrl.text.trim().isEmpty || _usernameCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Full Name and Username are required")),
-      );
+    setState(() => _phoneError = false);
+    if (_fullNameCtrl.text.trim().isEmpty || _usernameCtrl.text.trim().isEmpty || _selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("All fields are mandatory")));
+      return;
+    }
+    if (_fullPhoneNumber == null || !_isValidIndianMobile(_fullPhoneNumber)) {
+      setState(() => _phoneError = true);
       return;
     }
 
+    setState(() => _isLoading = true);
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
 
     try {
+      String? avatarUrl = _existingAvatarUrl;
+      if (_profileImage != null) {
+        final fileExt = _profileImage!.path.split('.').last;
+        final fileName = '${user.id}/${DateTime.now().millisecondsSinceEpoch}.$fileExt';
+        await Supabase.instance.client.storage.from('avatars').upload(fileName, _profileImage!);
+        avatarUrl = Supabase.instance.client.storage.from('avatars').getPublicUrl(fileName);
+      }
+
       await Supabase.instance.client.from('profiles').upsert({
         'id': user.id,
         'full_name': _fullNameCtrl.text.trim(),
         'username': _usernameCtrl.text.trim(),
-        'birthday': _selectedDate?.toIso8601String(),
+        'birthday': _selectedDate!.toIso8601String(),
         'phone': _fullPhoneNumber,
         'gender': _gender,
         'user_type': _userType,
+        'avatar_url': avatarUrl,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Profile saved!")),
-      );
+      // Save FCM token after profile is saved
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null) {
+        await Supabase.instance.client.from('profiles').update({
+          'fcm_token': fcmToken,
+        }).eq('id', user.id);
+      }
 
-      if (!mounted) return;
-
-      if (_userType == 'Barber') {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const BarberShopDetailsPage()),
-              (route) => false,
-        );
-      } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const HomePage()),
-              (route) => false,
-        );
+      if (mounted) {
+        if (widget.isEditMode) {
+          Navigator.pop(context);
+        } else {
+          // ✅ Route through AuthWrapper so admin/barber/customer roles are
+          // always respected – do NOT navigate directly to HomePage.
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => const AuthWrapper()),
+            (route) => false,
+          );
+        }
       }
     } catch (e) {
-      if(mounted) {
+      if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Error: $e")),
+          SnackBar(
+            content: Text('Failed to save profile: ${e.toString()}'),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     }
   }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
-          onPressed: () {
-            Navigator.pushAndRemoveUntil(
-              context,
-              MaterialPageRoute(builder: (_) => const LoginPage()),
-                  (route) => false,
-            );
-          },
+    final width = MediaQuery.sizeOf(context).width;
 
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [lightTeal, primaryTeal],
+          ),
         ),
-        title: Text(
-          "Fill Your Profile",
-          style: GoogleFonts.poppins(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+        child: SafeArea(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator(color: Colors.white))
+              : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
+                child: Column(
+                  children: [
+                    _buildCustomAppBar(),
+                    const SizedBox(height: 30),
+                    _buildProfileImagePicker(width),
+                    const SizedBox(height: 40),
+
+                    _buildGlassInput(_fullNameCtrl, "Full Name *", Icons.person_outline),
+                    const SizedBox(height: 20),
+                    _buildGlassInput(_usernameCtrl, "Username *", Icons.alternate_email),
+                    const SizedBox(height: 20),
+                    _buildGlassDateInput(),
+                    const SizedBox(height: 20),
+                    _buildGlassInput(_emailCtrl, "Email", Icons.mail_outline, enabled: false),
+                    const SizedBox(height: 20),
+                    _buildGlassPhoneInput(),
+                    const SizedBox(height: 20),
+                    _buildGlassDropdown("Gender", _gender, ['Male', 'Female', 'Other'], (val) => setState(() => _gender = val!)),
+                    if (!widget.isEditMode) ...[
+                      const SizedBox(height: 20),
+                      _buildGlassDropdown("Account Type", _userType, ['Customer', 'Barber'], (val) => setState(() => _userType = val!)),
+                    ],
+
+                    const SizedBox(height: 40),
+                    _buildSaveButton(),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
-
-            // Profile Picture
-            Stack(
-              children: [
-                CircleAvatar(
-                  radius: 60,
-                  backgroundImage: _profileImage != null
-                      ? FileImage(_profileImage!)
-                      : const AssetImage('assets/avatar_placeholder.png')
-                  as ImageProvider,
-                  backgroundColor: Colors.grey[200],
-                  child: _profileImage == null
-                      ? Icon(Icons.person, size: 70, color: Colors.grey[400])
-                      : null,
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: GestureDetector(
-                    onTap: _pickImage,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Colors.orange,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 20),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 40),
-
-            // Full Name
-            _buildTextField(_fullNameCtrl, "Full Name"),
-            const SizedBox(height: 16),
-
-            // Username
-            _buildTextField(_usernameCtrl, "Username"),
-            const SizedBox(height: 16),
-
-            // Birthday
-            _buildDateField(),
-            const SizedBox(height: 16),
-
-            // Email (disabled)
-            _buildTextField(_emailCtrl, "Email", enabled: false),
-            const SizedBox(height: 16),
-
-            // Phone Number
-            _buildPhoneField(),
-            const SizedBox(height: 16),
-
-            // Gender
-            _buildGenderDropdown(),
-            const SizedBox(height: 16),
-
-            // User Type (Customer or Barber)
-            _buildUserTypeDropdown(),
-            const SizedBox(height: 60),
-
-            // Save Button
-            SizedBox(
-              width: double.infinity,
-              height: 60,
-              child: ElevatedButton(
-                onPressed: _saveProfile,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF6B00),
-                  elevation: 10,
-                  shadowColor: const Color(0xFFFF6B00).withOpacity(0.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                child: Text(
-                  "Continue",
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
     );
   }
 
-  // Reusable Text Field
-  Widget _buildTextField(TextEditingController controller, String hint,
-      {bool enabled = true}) {
+  Widget _buildCustomAppBar() {
+    return Row(
+      children: [
+        if (widget.isEditMode)
+          IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
+            onPressed: () => Navigator.pop(context),
+          ),
+        Text(
+          widget.isEditMode ? "Edit Profile" : "Fill Your Profile",
+          style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProfileImagePicker(double width) {
+    return Stack(
+      children: [
+        CircleAvatar(
+          radius: 60,
+          backgroundColor: Colors.white.withOpacity(0.2),
+          backgroundImage: _profileImage != null
+              ? FileImage(_profileImage!)
+              : (_existingAvatarUrl != null
+              ? NetworkImage(_existingAvatarUrl!)
+              : null),
+          child: _profileImage == null && _existingAvatarUrl == null
+              ? const Icon(Icons.person, size: 60, color: Colors.white70)
+              : null,
+        ),
+        Positioned(
+          bottom: 0,
+          right: 0,
+          child: GestureDetector(
+            onTap: _pickImage,
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: const Icon(Icons.camera_alt, color: primaryTeal, size: 20),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGlassInput(TextEditingController ctrl, String hint, IconData icon, {bool enabled = true}) {
     return TextField(
-      controller: controller,
+      controller: ctrl,
       enabled: enabled,
-      style: const TextStyle(color: Colors.black),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black38),
-        filled: true,
-        fillColor: Colors.grey[200],
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      ),
+      style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
+      decoration: _glassInputDecoration(hint, icon),
     );
   }
 
-  // Date Field
-  Widget _buildDateField() {
+  Widget _buildGlassDateInput() {
     return GestureDetector(
       onTap: _selectDate,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        decoration: BoxDecoration(
-          color: Colors.grey[200],
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Text(
-              _selectedDate == null
-                  ? "Birthday"
-                  : DateFormat('MM/dd/yyyy').format(_selectedDate!),
-              style: TextStyle(
-                color: _selectedDate == null ? Colors.black38 : Colors.black,
-                fontSize: 16,
-              ),
-            ),
-            const Spacer(),
-            Icon(Icons.calendar_today, color: Colors.black54),
-          ],
+      child: InputDecorator(
+        decoration: _glassInputDecoration("Birthday *", Icons.calendar_today),
+        child: Text(
+          _selectedDate == null ? "Birthday *" : DateFormat('dd/MM/yyyy').format(_selectedDate!),
+          style: GoogleFonts.poppins(color: _selectedDate == null ? Colors.white54 : Colors.white, fontSize: 15),
         ),
       ),
     );
   }
 
-  Widget _buildPhoneField() {
+  Widget _buildGlassPhoneInput() {
     return IntlPhoneField(
-      style: const TextStyle(color: Colors.black),
-      decoration: InputDecoration(
-        labelText: 'Phone Number',
-        labelStyle: const TextStyle(color: Colors.black38),
-        filled: true,
-        fillColor: Colors.grey[200],
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
+      initialValue: _existingPhone?.replaceAll('+91', '').trim(),
+      style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
+      dropdownTextStyle: const TextStyle(color: Colors.white),
+      cursorColor: Colors.white,
+      decoration: _glassInputDecoration("Phone Number *", Icons.phone).copyWith(
+        errorText: _phoneError ? "Enter valid 10-digit Indian number" : null,
+        errorStyle: const TextStyle(color: Colors.white70),
       ),
       initialCountryCode: 'IN',
       onChanged: (phone) {
         _fullPhoneNumber = phone.completeNumber;
+        setState(() => _phoneError = false);
       },
-      dropdownTextStyle: const TextStyle(color: Colors.black),
-      dropdownIcon: const Icon(Icons.arrow_drop_down, color: Colors.black),
     );
   }
 
-
-  // Gender Dropdown
-  Widget _buildGenderDropdown() {
+  Widget _buildGlassDropdown(String label, String value, List<String> items, Function(String?) onChanged) {
     return DropdownButtonFormField<String>(
-      value: _gender,
-      dropdownColor: Colors.white,
-      style: const TextStyle(color: Colors.black),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.grey[200],
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.black54),
-      ),
-      items: ['Male', 'Female', 'Other']
-          .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-          .toList(),
-      onChanged: (val) => setState(() => _gender = val!),
+      value: value,
+      dropdownColor: primaryTeal,
+      iconEnabledColor: Colors.white,
+      style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
+      decoration: _glassInputDecoration(label, Icons.arrow_drop_down),
+      items: items.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
+      onChanged: onChanged,
     );
   }
 
-  // User Type Dropdown (Customer or Barber)
-  Widget _buildUserTypeDropdown() {
-    return DropdownButtonFormField<String>(
-      value: _userType,
-      dropdownColor: Colors.white,
-      style: const TextStyle(color: Colors.black),
-      decoration: InputDecoration(
-        labelText: "Account Type",
-        labelStyle: const TextStyle(color: Colors.black54),
-        filled: true,
-        fillColor: Colors.grey[200],
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.black54),
-      ),
-      items: ['Customer', 'Barber']
-          .map((type) => DropdownMenuItem(value: type, child: Text(type)))
-          .toList(),
-      onChanged: (val) => setState(() => _userType = val!),
+  InputDecoration _glassInputDecoration(String hint, IconData icon) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.poppins(color: Colors.white54, fontSize: 14),
+      prefixIcon: Icon(icon, color: Colors.white70, size: 20),
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.1),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Colors.white)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
     );
   }
 
-  @override
-  void dispose() {
-    _fullNameCtrl.dispose();
-    _usernameCtrl.dispose();
-    _emailCtrl.dispose();
-    super.dispose();
+  Widget _buildSaveButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 60,
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : _saveProfile,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: primaryTeal,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          elevation: 0,
+        ),
+        child: Text(
+          widget.isEditMode ? "Update Profile" : "Continue",
+          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
   }
 }

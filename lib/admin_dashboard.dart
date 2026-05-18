@@ -5,7 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
-import 'admin_page.dart'; // your existing Management page
+import 'admin_page.dart';
+import 'login_page.dart'; // REQUIRED for forced logout routing
 
 class AdminNavigationWrapper extends StatefulWidget {
   const AdminNavigationWrapper({super.key});
@@ -71,7 +72,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'Last 7 Days',
   ];
 
-  // Announcement controllers
   final _announceTitleCtrl = TextEditingController();
   final _announceMsgCtrl = TextEditingController();
   bool _isSendingAnnouncement = false;
@@ -96,7 +96,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final startDate = _getStartDate();
     final startIso = startDate?.toUtc().toIso8601String();
 
-    // 1. Total revenue: all completed bookings (online paid + pay-at-salon + accepted addons)
     var revenueQuery = _supabase
         .from('bookings')
         .select('price, addons')
@@ -118,10 +117,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     }
 
-    // 2. Total bookings count (non-cancelled)
     var bookingQuery = _supabase
         .from('bookings')
-        .select('id')  // minimal column
+        .select('id')
         .neq('status', 'cancelled');
 
     if (startIso != null) {
@@ -131,10 +129,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bookingRows = await bookingQuery;
     final totalBookings = bookingRows.length;
 
-    // 3. Average booking value
     double avgBooking = totalBookings > 0 ? totalRevenue / totalBookings : 0.0;
 
-    // 4. Revenue per salon (joined with name): all completed bookings
     var shopRevenueQuery = _supabase
         .from('bookings')
         .select('salon_id, price, barber_shops!inner(name)')
@@ -161,7 +157,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final shopRevenueList = shopMap.values.toList();
 
-    // 5. Simple counts
     final usersCount = (await _supabase.from('profiles').select('id')).length;
     final salonsCount = (await _supabase.from('barber_shops').select('id')).length;
 
@@ -229,14 +224,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               }
 
               setState(() => _isSendingAnnouncement = true);
-              Navigator.pop(context); // close dialog early
+              Navigator.pop(context);
 
               try {
-                // Get all user IDs
                 final usersRes = await _supabase.from('profiles').select('id');
                 final userIds = (usersRes as List).map((u) => u['id'] as String).toList();
 
-                // Prepare batch insert
                 final inserts = userIds.map((uid) => ({
                   'user_id': uid,
                   'title': title,
@@ -309,13 +302,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => _supabase.auth.signOut(),
+            onPressed: () async {
+              await _supabase.auth.signOut();
+              if (mounted) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                      (route) => false,
+                );
+              }
+            },
           ),
         ],
       ),
       body: Column(
         children: [
-          // Time filter chips
           Container(
             height: (height * 0.09).clamp(65.0, 85.0),
             padding: EdgeInsets.symmetric(
@@ -421,7 +422,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Stats cards
                           Row(
                             children: [
                               Expanded(
@@ -481,7 +481,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                           SizedBox(height: (height * 0.03).clamp(20.0, 32.0)),
 
-                          // Revenue Chart by Salon
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -593,7 +592,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                           SizedBox(height: (height * 0.04).clamp(24.0, 40.0)),
 
-                          // Announcement button
                           SizedBox(
                             width: double.infinity,
                             height: (height * 0.07).clamp(50.0, 60.0),
