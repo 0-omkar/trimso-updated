@@ -15,7 +15,6 @@ class MapPickerPage extends StatefulWidget {
 }
 
 class _MapPickerPageState extends State<MapPickerPage> {
-  // --- Put your Free LocationIQ Token here ---
   final String _locationIqToken = "pk.4c5aaba977d12c75150a75bd3de2809a";
 
   final MapController _mapController = MapController();
@@ -51,7 +50,8 @@ class _MapPickerPageState extends State<MapPickerPage> {
     if (!serviceEnabled) {
       if (mounted) {
         setState(() => _isLoadingGPS = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enable location services.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please enable location services.')));
       }
       return;
     }
@@ -59,10 +59,12 @@ class _MapPickerPageState extends State<MapPickerPage> {
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
         if (mounted) {
           setState(() => _isLoadingGPS = false);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Location permission is required.')));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Location permission is required.')));
         }
         return;
       }
@@ -87,7 +89,8 @@ class _MapPickerPageState extends State<MapPickerPage> {
       } else {
         if (mounted) {
           setState(() => _isLoadingGPS = false);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to get location. Try outdoors.')));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Unable to get location. Try outdoors.')));
         }
       }
     }
@@ -107,8 +110,6 @@ class _MapPickerPageState extends State<MapPickerPage> {
     }
   }
 
-  // --- Reverse Geocoding using LocationIQ ---
-  // --- Reverse Geocoding using LocationIQ (FIXED) ---
   Future<void> _getAddress(double lat, double lng) async {
     if (!mounted) return;
     setState(() => _addressController.text = "Locating...");
@@ -126,10 +127,11 @@ class _MapPickerPageState extends State<MapPickerPage> {
           final addr = data['address'];
           List<String> parts = [];
 
-          // ADDED .toString() to absolutely everything to prevent Dart type crashes!
-          if (addr['house_number'] != null) parts.add(addr['house_number'].toString());
+          if (addr['house_number'] != null)
+            parts.add(addr['house_number'].toString());
           if (addr['road'] != null) parts.add(addr['road'].toString());
-          if (addr['neighbourhood'] != null) parts.add(addr['neighbourhood'].toString());
+          if (addr['neighbourhood'] != null)
+            parts.add(addr['neighbourhood'].toString());
           if (addr['suburb'] != null) parts.add(addr['suburb'].toString());
 
           final city = addr['city'] ?? addr['town'] ?? addr['village'];
@@ -144,19 +146,20 @@ class _MapPickerPageState extends State<MapPickerPage> {
 
           setState(() => _addressController.text = address);
         } else {
-          setState(() => _addressController.text = data['display_name']?.toString() ?? 'Unknown location');
+          setState(() => _addressController.text =
+              data['display_name']?.toString() ?? 'Unknown location');
         }
       } else {
-        if (mounted) setState(() => _addressController.text = 'Failed to fetch address');
+        if (mounted)
+          setState(() => _addressController.text = 'Failed to fetch address');
       }
     } catch (e) {
-      // Changed this so if it fails again, we know it's a code error and not your network!
       debugPrint("LocationIQ Reverse Error: $e");
-      if (mounted) setState(() => _addressController.text = 'Data processing error');
+      if (mounted)
+        setState(() => _addressController.text = 'Data processing error');
     }
   }
 
-  // --- Search places using LocationIQ ---
   Future<void> _searchPlaces(String query) async {
     if (query.trim().isEmpty) {
       if (mounted) setState(() => _searchResults = []);
@@ -209,7 +212,6 @@ class _MapPickerPageState extends State<MapPickerPage> {
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // Map Background
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
@@ -223,25 +225,23 @@ class _MapPickerPageState extends State<MapPickerPage> {
             children: [
               TileLayer(
                 urlTemplate:
-                'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
                 subdomains: const ['a', 'b', 'c', 'd'],
                 userAgentPackageName: 'com.example.myapp',
               ),
             ],
           ),
-
-          // Center Pin
           Center(
             child: Padding(
-              padding: EdgeInsets.only(bottom: (height * 0.05).clamp(30.0, 50.0)),
+              padding:
+                  EdgeInsets.only(bottom: (height * 0.05).clamp(30.0, 50.0)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: EdgeInsets.symmetric(
                         horizontal: (width * 0.03).clamp(10.0, 16.0),
-                        vertical: (height * 0.01).clamp(6.0, 10.0)
-                    ),
+                        vertical: (height * 0.01).clamp(6.0, 10.0)),
                     decoration: BoxDecoration(
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(12),
@@ -261,14 +261,11 @@ class _MapPickerPageState extends State<MapPickerPage> {
                   SizedBox(height: height * 0.01),
                   Icon(Icons.location_on,
                       size: (width * 0.12).clamp(40.0, 56.0),
-                      color: Colors.redAccent
-                  ),
+                      color: Colors.redAccent),
                 ],
               ),
             ),
           ),
-
-          // My Location Button
           Positioned(
             bottom: (height * 0.35).clamp(240.0, 320.0),
             right: (width * 0.04).clamp(16.0, 24.0),
@@ -278,15 +275,14 @@ class _MapPickerPageState extends State<MapPickerPage> {
               onPressed: _isLoadingGPS ? null : _getCurrentLocation,
               child: _isLoadingGPS
                   ? SizedBox(
-                width: (width * 0.06).clamp(20.0, 28.0),
-                height: (width * 0.06).clamp(20.0, 28.0),
-                child: const SpinKitPulsingGrid(color: Colors.teal, size: 24.0),
-              )
+                      width: (width * 0.06).clamp(20.0, 28.0),
+                      height: (width * 0.06).clamp(20.0, 28.0),
+                      child: const SpinKitPulsingGrid(
+                          color: Colors.teal, size: 24.0),
+                    )
                   : const Icon(Icons.my_location, color: Colors.black87),
             ),
           ),
-
-          // Search Bar
           Positioned(
             top: padding.top + (height * 0.02).clamp(10.0, 20.0),
             left: 0,
@@ -295,37 +291,42 @@ class _MapPickerPageState extends State<MapPickerPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 800),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: (width * 0.04).clamp(16.0, 24.0)),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: (width * 0.04).clamp(16.0, 24.0)),
                   child: Column(
                     children: [
                       Card(
                         elevation: 8,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
                         child: TextField(
                           controller: _searchController,
-                          style: TextStyle(fontSize: (width * 0.04).clamp(14.0, 16.0)),
+                          style: TextStyle(
+                              fontSize: (width * 0.04).clamp(14.0, 16.0)),
                           decoration: InputDecoration(
                             hintText: 'Search for a location...',
-                            hintStyle: TextStyle(fontSize: (width * 0.035).clamp(13.0, 15.0)),
+                            hintStyle: TextStyle(
+                                fontSize: (width * 0.035).clamp(13.0, 15.0)),
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                if (mounted) setState(() => _searchResults = []);
-                              },
-                            )
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      if (mounted)
+                                        setState(() => _searchResults = []);
+                                    },
+                                  )
                                 : null,
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(
                                 horizontal: (width * 0.04).clamp(14.0, 20.0),
-                                vertical: (height * 0.02).clamp(12.0, 18.0)
-                            ),
+                                vertical: (height * 0.02).clamp(12.0, 18.0)),
                           ),
                           onChanged: (value) {
                             _debounce?.cancel();
-                            _debounce = Timer(const Duration(milliseconds: 600), () => _searchPlaces(value));
+                            _debounce = Timer(const Duration(milliseconds: 600),
+                                () => _searchPlaces(value));
                           },
                         ),
                       ),
@@ -339,37 +340,48 @@ class _MapPickerPageState extends State<MapPickerPage> {
                               BoxShadow(color: Colors.black26, blurRadius: 8),
                             ],
                           ),
-                          constraints: BoxConstraints(maxHeight: (height * 0.3).clamp(150.0, 250.0)),
+                          constraints: BoxConstraints(
+                              maxHeight: (height * 0.3).clamp(150.0, 250.0)),
                           child: ListView.separated(
                             padding: EdgeInsets.zero,
                             shrinkWrap: true,
                             itemCount: _searchResults.length,
-                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
                             itemBuilder: (context, index) {
                               final place = _searchResults[index];
-                              final displayName = place['display_name'] ?? 'Unknown location';
+                              final displayName =
+                                  place['display_name'] ?? 'Unknown location';
                               final addressParts = displayName.split(',');
 
-                              final mainText = addressParts.isNotEmpty ? addressParts.first.trim() : displayName;
-                              final subtitle = addressParts.length > 1 ? addressParts.sublist(1).join(',').trim() : '';
+                              final mainText = addressParts.isNotEmpty
+                                  ? addressParts.first.trim()
+                                  : displayName;
+                              final subtitle = addressParts.length > 1
+                                  ? addressParts.sublist(1).join(',').trim()
+                                  : '';
 
                               return ListTile(
                                 title: Text(mainText,
                                     style: TextStyle(
                                         fontWeight: FontWeight.w600,
-                                        fontSize: (width * 0.035).clamp(13.0, 16.0)
-                                    )),
+                                        fontSize:
+                                            (width * 0.035).clamp(13.0, 16.0))),
                                 subtitle: subtitle.isNotEmpty
                                     ? Text(
-                                  subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: (width * 0.03).clamp(11.0, 13.0)),
-                                )
+                                        subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: (width * 0.03)
+                                                .clamp(11.0, 13.0)),
+                                      )
                                     : null,
                                 onTap: () {
-                                  final lat = double.tryParse(place['lat'] ?? '');
-                                  final lon = double.tryParse(place['lon'] ?? '');
+                                  final lat =
+                                      double.tryParse(place['lat'] ?? '');
+                                  final lon =
+                                      double.tryParse(place['lon'] ?? '');
                                   if (lat != null && lon != null) {
                                     _moveToLocation(lat, lon);
                                   }
@@ -384,8 +396,6 @@ class _MapPickerPageState extends State<MapPickerPage> {
               ),
             ),
           ),
-
-          // Bottom Address & Confirm Panel
           Align(
             alignment: Alignment.bottomCenter,
             child: ConstrainedBox(
@@ -395,13 +405,15 @@ class _MapPickerPageState extends State<MapPickerPage> {
                     (width * 0.05).clamp(16.0, 24.0),
                     (height * 0.03).clamp(20.0, 32.0),
                     (width * 0.05).clamp(16.0, 24.0),
-                    (height * 0.04).clamp(24.0, 40.0)
-                ),
+                    (height * 0.04).clamp(24.0, 40.0)),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                   boxShadow: [
-                    BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, -6)),
+                    BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 12,
+                        offset: Offset(0, -6)),
                   ],
                 ),
                 child: Column(
@@ -413,8 +425,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
                       style: TextStyle(
                           color: Colors.grey,
                           fontSize: (width * 0.03).clamp(11.0, 13.0),
-                          fontWeight: FontWeight.bold
-                      ),
+                          fontWeight: FontWeight.bold),
                     ),
                     SizedBox(height: height * 0.015),
                     TextFormField(
@@ -423,14 +434,17 @@ class _MapPickerPageState extends State<MapPickerPage> {
                       maxLines: 3,
                       style: TextStyle(
                           fontSize: (width * 0.04).clamp(14.0, 16.0),
-                          fontWeight: FontWeight.w600
-                      ),
+                          fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
                         isDense: true,
-                        contentPadding: EdgeInsets.all((width * 0.035).clamp(12.0, 16.0)),
-                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                        contentPadding:
+                            EdgeInsets.all((width * 0.035).clamp(12.0, 16.0)),
+                        border: const OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.all(Radius.circular(12))),
                         hintText: 'Add flat/suite number or additional details',
-                        hintStyle: TextStyle(fontSize: (width * 0.035).clamp(13.0, 15.0)),
+                        hintStyle: TextStyle(
+                            fontSize: (width * 0.035).clamp(13.0, 15.0)),
                       ),
                     ),
                     SizedBox(height: height * 0.03),
@@ -441,24 +455,24 @@ class _MapPickerPageState extends State<MapPickerPage> {
                         onPressed: (_isMoving || _isLoadingGPS)
                             ? null
                             : () {
-                          Navigator.pop(context, {
-                            'address': _addressController.text.trim(),
-                            'lat': _center.latitude,
-                            'lng': _center.longitude,
-                          });
-                        },
+                                Navigator.pop(context, {
+                                  'address': _addressController.text.trim(),
+                                  'lat': _center.latitude,
+                                  'lng': _center.longitude,
+                                });
+                              },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.black,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                           elevation: 4,
                         ),
                         child: Text(
                           'Confirm Location',
                           style: TextStyle(
                               fontSize: (width * 0.04).clamp(14.0, 16.0),
-                              fontWeight: FontWeight.bold
-                          ),
+                              fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),

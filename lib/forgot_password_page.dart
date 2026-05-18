@@ -1,4 +1,3 @@
-// lib/forgot_password_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,18 +11,15 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
-  // Colors shared by user
   final Color primaryTeal = const Color(0xFF147D73);
   final Color accentOrange = const Color(0xFFF59E0B);
   final Color bgLight = const Color(0xFFF8FAFC);
   final Color textDark = const Color(0xFF1E293B);
   final Color textGray = const Color(0xFF64748B);
 
-  // Controllers
   final _emailCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
 
-  // State
   bool _loading = false;
   bool _otpSent = false;
 
@@ -34,9 +30,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  // ------------------------------------------------------------------------
-  // 1. DATABASE CHECK (Email Only)
-  // ------------------------------------------------------------------------
   Future<bool> _checkUserExists(String email) async {
     try {
       final result = await Supabase.instance.client
@@ -52,13 +45,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       return true;
     } catch (e) {
       debugPrint("DB Check skipped/failed: $e");
-      return true; // Fallback
+      return true;
     }
   }
 
-  // ------------------------------------------------------------------------
-  // 2. SEND OTP (Email Only)
-  // ------------------------------------------------------------------------
   Future<void> _sendOtp() async {
     final email = _emailCtrl.text.trim();
 
@@ -94,9 +84,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
   }
 
-  // ------------------------------------------------------------------------
-  // 3. VERIFY OTP (Email Only)
-  // ------------------------------------------------------------------------
   Future<void> _verifyOtp() async {
     final otp = _otpCtrl.text.trim();
     if (otp.length < 6) {
@@ -170,8 +157,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.lock_reset_rounded,
-                        size: isDesktop ? 48 : 40,
-                        color: primaryTeal),
+                        size: isDesktop ? 48 : 40, color: primaryTeal),
                   ),
                   SizedBox(height: size.height * 0.03),
                   Text(
@@ -191,7 +177,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         fontSize: isDesktop ? 16 : 14, color: textGray),
                   ),
                   SizedBox(height: size.height * 0.04),
-
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: _otpSent
@@ -223,7 +208,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     return Column(
       key: const ValueKey('otp_section'),
       children: [
-        _CubeOtpField(controller: _otpCtrl, isDesktop: isDesktop, primaryColor: primaryTeal),
+        _CubeOtpField(
+            controller: _otpCtrl,
+            isDesktop: isDesktop,
+            primaryColor: primaryTeal),
         const SizedBox(height: 40),
         _actionButton("Verify Code", _verifyOtp, isDesktop),
         const SizedBox(height: 20),
@@ -249,7 +237,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     return TextField(
       controller: ctrl,
       keyboardType: type,
-      style: GoogleFonts.poppins(fontSize: isDesktop ? 18 : 16, color: textDark),
+      style:
+          GoogleFonts.poppins(fontSize: isDesktop ? 18 : 16, color: textDark),
       decoration: InputDecoration(
         labelText: hint,
         labelStyle: TextStyle(color: textGray),
@@ -262,8 +251,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             borderSide: BorderSide(color: primaryTeal, width: 2)),
         filled: true,
         fillColor: Colors.white,
-        contentPadding: EdgeInsets.symmetric(
-            vertical: isDesktop ? 22 : 18, horizontal: 16),
+        contentPadding:
+            EdgeInsets.symmetric(vertical: isDesktop ? 22 : 18, horizontal: 16),
       ),
     );
   }
@@ -279,15 +268,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           elevation: 4,
           shadowColor: primaryTeal.withOpacity(0.4),
           shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         child: _loading
             ? const SpinKitPulsingGrid(color: Colors.white, size: 24.0)
             : Text(text,
-            style: GoogleFonts.poppins(
-                fontSize: isDesktop ? 18 : 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white)),
+                style: GoogleFonts.poppins(
+                    fontSize: isDesktop ? 18 : 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white)),
       ),
     );
   }
@@ -298,7 +287,10 @@ class _CubeOtpField extends StatefulWidget {
   final bool isDesktop;
   final Color primaryColor;
 
-  const _CubeOtpField({required this.controller, required this.isDesktop, required this.primaryColor});
+  const _CubeOtpField(
+      {required this.controller,
+      required this.isDesktop,
+      required this.primaryColor});
 
   @override
   State<_CubeOtpField> createState() => _CubeOtpFieldState();
@@ -333,9 +325,7 @@ class _CubeOtpFieldState extends State<_CubeOtpField> {
                       ? widget.primaryColor.withOpacity(0.05)
                       : Colors.white,
                   border: Border.all(
-                    color: isActive
-                        ? widget.primaryColor
-                        : Colors.grey[300]!,
+                    color: isActive ? widget.primaryColor : Colors.grey[300]!,
                     width: isActive ? 2 : 1.5,
                   ),
                   borderRadius: BorderRadius.circular(12),

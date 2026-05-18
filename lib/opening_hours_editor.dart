@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:time_range_picker/time_range_picker.dart';
+
 class OpeningHoursEditorPage extends StatefulWidget {
   final String shopId;
   final String? currentHours;
@@ -42,7 +43,6 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
       _endTime = _parseTime(parts[1].trim());
     }
 
-    // Fallback if parsing fails
     _startTime ??= const TimeOfDay(hour: 9, minute: 0);
     _endTime ??= const TimeOfDay(hour: 21, minute: 0);
   }
@@ -79,7 +79,6 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
       ticksOffset: -7,
       ticksLength: 15,
       ticksColor: Colors.grey,
-      // No labels parameter → uses default hour numbers
       backgroundColor: Colors.white,
       handlerColor: const Color(0xFF147D73),
       selectedColor: const Color(0xFF147D73).withOpacity(0.2),
@@ -103,8 +102,7 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
     try {
       await Supabase.instance.client
           .from('barber_shops')
-          .update({'opening_hours': formatted})
-          .eq('id', widget.shopId);
+          .update({'opening_hours': formatted}).eq('id', widget.shopId);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -118,7 +116,8 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Failed to save: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -130,7 +129,8 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Edit Opening Hours", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+        title: Text("Edit Opening Hours",
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         actions: [
           if (_isSaving)
             const Padding(
@@ -168,11 +168,14 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
             GestureDetector(
               onTap: _pickTimeRange,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF147D73).withOpacity(0.4), width: 2),
+                  border: Border.all(
+                      color: const Color(0xFF147D73).withOpacity(0.4),
+                      width: 2),
                   boxShadow: [
                     BoxShadow(
                       color: const Color(0xFF147D73).withOpacity(0.08),
@@ -186,18 +189,24 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(child: _TimeDisplay(time: _startTime, label: "Open")),
+                        Expanded(
+                            child:
+                                _TimeDisplay(time: _startTime, label: "Open")),
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Icon(Icons.arrow_right_alt_rounded, size: 36, color: Colors.grey),
+                          child: Icon(Icons.arrow_right_alt_rounded,
+                              size: 36, color: Colors.grey),
                         ),
-                        Expanded(child: _TimeDisplay(time: _endTime, label: "Close")),
+                        Expanded(
+                            child:
+                                _TimeDisplay(time: _endTime, label: "Close")),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Text(
                       "Tap circle to change",
-                      style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[500]),
+                      style: GoogleFonts.poppins(
+                          fontSize: 14, color: Colors.grey[500]),
                     ),
                   ],
                 ),
@@ -222,10 +231,12 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
           fit: BoxFit.scaleDown,
           child: Text(
             time?.format(context) ?? '--:--',
-            style: GoogleFonts.poppins(fontSize: 32, fontWeight: FontWeight.w700),
+            style:
+                GoogleFonts.poppins(fontSize: 32, fontWeight: FontWeight.w700),
           ),
         ),
-        Text(label, style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600])),
+        Text(label,
+            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600])),
       ],
     );
   }

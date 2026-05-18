@@ -1,4 +1,3 @@
-// lib/owner_inbox_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,7 +15,6 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
   late Future<List<Map<String, dynamic>>> _messagesFuture;
   RealtimeChannel? _channel;
 
-  // Brand Colors from Design System
   static const Color primaryTeal = Color(0xFF147D73);
   static const Color accentOrange = Color(0xFFF59E0B);
   static const Color bgLight = Color(0xFFF8FAFC);
@@ -38,28 +36,30 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
     super.dispose();
   }
 
-  // --- LOGIC PRESERVED ---
   void _subscribeToMessages() {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) return;
 
-    _channel = Supabase.instance.client.channel('owner_inbox_realtime').onPostgresChanges(
-      event: PostgresChangeEvent.insert,
-      schema: 'public',
-      table: 'inbox_messages',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'user_id',
-        value: userId,
-      ),
-      callback: (payload) {
-        if (mounted) {
-          setState(() {
-            _messagesFuture = _fetchMessages();
-          });
-        }
-      },
-    ).subscribe();
+    _channel = Supabase.instance.client
+        .channel('owner_inbox_realtime')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'inbox_messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (payload) {
+            if (mounted) {
+              setState(() {
+                _messagesFuture = _fetchMessages();
+              });
+            }
+          },
+        )
+        .subscribe();
   }
 
   Future<List<Map<String, dynamic>>> _fetchMessages() async {
@@ -135,7 +135,8 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
         future: _messagesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
+            return const Center(
+                child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
           }
           if (snapshot.hasError) {
             return Center(child: Text("Error: ${snapshot.error}"));
@@ -148,18 +149,12 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                      Icons.mark_as_unread_outlined,
-                      size: 80,
-                      color: textGray.withOpacity(0.3)
-                  ),
+                  Icon(Icons.mark_as_unread_outlined,
+                      size: 80, color: textGray.withOpacity(0.3)),
                   const SizedBox(height: 16),
                   Text(
                     "No notifications yet",
-                    style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        color: textGray
-                    ),
+                    style: GoogleFonts.poppins(fontSize: 16, color: textGray),
                   ),
                 ],
               ),
@@ -167,7 +162,9 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
           }
 
           return RefreshIndicator(
-            onRefresh: () async => setState(() { _messagesFuture = _fetchMessages(); }),
+            onRefresh: () async => setState(() {
+              _messagesFuture = _fetchMessages();
+            }),
             color: primaryTeal,
             child: Align(
               alignment: Alignment.topCenter,
@@ -200,7 +197,9 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                                 isRead: true,
                               ),
                             ),
-                          ).then((_) => setState(() { _messagesFuture = _fetchMessages(); }));
+                          ).then((_) => setState(() {
+                                _messagesFuture = _fetchMessages();
+                              }));
                         },
                         child: Container(
                           padding: const EdgeInsets.all(16),
@@ -211,23 +210,27 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                               BoxShadow(
                                   color: Colors.black.withOpacity(0.04),
                                   blurRadius: 10,
-                                  offset: const Offset(0, 4)
-                              )
+                                  offset: const Offset(0, 4))
                             ],
                             border: Border.all(
-                                color: isRead ? Colors.transparent : primaryTeal.withOpacity(0.2)
-                            ),
+                                color: isRead
+                                    ? Colors.transparent
+                                    : primaryTeal.withOpacity(0.2)),
                           ),
                           child: Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: isRead ? bgLight : primaryTeal.withOpacity(0.1),
+                                  color: isRead
+                                      ? bgLight
+                                      : primaryTeal.withOpacity(0.1),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
-                                  msg['type'] == 'booking_new' ? Icons.new_releases : Icons.notifications_active_outlined,
+                                  msg['type'] == 'booking_new'
+                                      ? Icons.new_releases
+                                      : Icons.notifications_active_outlined,
                                   color: isRead ? textGray : primaryTeal,
                                   size: 24,
                                 ),
@@ -237,28 +240,23 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                        msg['title'],
+                                    Text(msg['title'],
                                         style: GoogleFonts.poppins(
                                             fontWeight: FontWeight.bold,
                                             color: textDark,
-                                            fontSize: 15
-                                        )
-                                    ),
+                                            fontSize: 15)),
                                     const SizedBox(height: 2),
-                                    Text(
-                                        msg['message'],
+                                    Text(msg['message'],
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.poppins(
-                                            fontSize: 13,
-                                            color: textGray
-                                        )
-                                    ),
+                                            fontSize: 13, color: textGray)),
                                     const SizedBox(height: 4),
                                     Text(
                                       _formatTimeAgo(msg['created_at']),
-                                      style: TextStyle(fontSize: 11, color: textGray.withOpacity(0.7)),
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: textGray.withOpacity(0.7)),
                                     ),
                                   ],
                                 ),
@@ -269,9 +267,7 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                                     height: 10,
                                     decoration: const BoxDecoration(
                                         color: primaryTeal,
-                                        shape: BoxShape.circle
-                                    )
-                                ),
+                                        shape: BoxShape.circle)),
                             ],
                           ),
                         ),

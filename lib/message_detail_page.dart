@@ -3,12 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 
-// File-level colors (consistent across app)
-const Color primaryTeal  = Color(0xFF147D73);
+const Color primaryTeal = Color(0xFF147D73);
 const Color accentOrange = Color(0xFFF59E0B);
-const Color bgLight      = Color(0xFFF8FAFC);
-const Color textDark     = Color(0xFF1E293B);
-const Color textGray     = Color(0xFF64748B);
+const Color bgLight = Color(0xFFF8FAFC);
+const Color textDark = Color(0xFF1E293B);
+const Color textGray = Color(0xFF64748B);
 
 class MessageDetailPage extends StatefulWidget {
   final int messageId;
@@ -84,10 +83,12 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
       });
 
       try {
-        await Supabase.instance.client.functions.invoke('send-push-notification', body: {
+        await Supabase.instance.client.functions
+            .invoke('send-push-notification', body: {
           'user_id': targetId,
           'title': 'Reschedule Accepted',
-          'body': 'Your reschedule request is approved. New time: ${DateFormat('MMM dd, hh:mm a').format(DateTime.parse(newDate))}',
+          'body':
+              'Your reschedule request is approved. New time: ${DateFormat('MMM dd, hh:mm a').format(DateTime.parse(newDate))}',
           'type': 'reschedule_accepted',
           'booking_id': widget.bookingId,
         });
@@ -193,8 +194,6 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                       ],
                     ),
                     const SizedBox(height: 32),
-
-                    // Message content card
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
@@ -222,8 +221,6 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                 ),
               ),
             ),
-
-            // Bottom action bar for reschedule requests
             if (widget.type == 'reschedule_request')
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -252,21 +249,21 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                     ),
                     child: _isProcessing
                         ? const SizedBox(
-                      height: 24,
-                      width: 24,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
                         : Text(
-                      "Accept Reschedule",
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
+                            "Accept Reschedule",
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                 ),
               ),

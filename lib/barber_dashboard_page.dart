@@ -1,4 +1,3 @@
-// lib/barber_dashboard_page.dart
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -31,12 +30,10 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
   bool _isShopOpen = true;
   bool _isLoading = true;
 
-  // ── Revenue stats ────────────────────────────────────────────────────────────
   double _totalRevenue = 0.0;
   int _todayBookingsCount = 0;
   int _totalBookingsCount = 0;
 
-  // ── Offer State & Controllers ──────────────────────────────────────────────
   bool _isOfferActive = false;
   DateTime? _offerValidUntil;
 
@@ -79,7 +76,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
           .eq('owner_id', userId)
           .order('created_at');
 
-      final List<Map<String, dynamic>> shops = List<Map<String, dynamic>>.from(shopsResponse);
+      final List<Map<String, dynamic>> shops =
+          List<Map<String, dynamic>>.from(shopsResponse);
 
       if (shops.isEmpty) {
         if (mounted) setState(() => _isLoading = false);
@@ -88,7 +86,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
 
       final int? currentShopId = _shopData?['id'];
       final Map<String, dynamic> shopResponse = currentShopId != null
-          ? shops.firstWhere((s) => s['id'] == currentShopId, orElse: () => shops.first)
+          ? shops.firstWhere((s) => s['id'] == currentShopId,
+              orElse: () => shops.first)
           : shops.first;
 
       _allShops = shops;
@@ -110,15 +109,14 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
           _staff = List<Map<String, dynamic>>.from(staffResponse);
           _isShopOpen = shopResponse['is_open'] ?? true;
 
-          // Populate structured offer fields
           _isOfferActive = shopResponse['offer_is_active'] ?? false;
           _offerNameCtrl.text = shopResponse['offer_name'] ?? '';
-          _offerPercentCtrl.text = shopResponse['offer_percentage']?.toString() ?? '';
+          _offerPercentCtrl.text =
+              shopResponse['offer_percentage']?.toString() ?? '';
           _offerDescCtrl.text = shopResponse['offer_description'] ?? '';
           _offerCodeCtrl.text = shopResponse['offer_coupon_code'] ?? '';
           _offerTncCtrl.text = shopResponse['offer_t_and_c'] ?? '';
 
-          // Format min amount nicely (remove .0 if it's a whole number)
           final minAmt = shopResponse['offer_min_amount'];
           if (minAmt != null) {
             _offerMinAmountCtrl.text = (minAmt as num).toInt() == minAmt
@@ -129,7 +127,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
           }
 
           if (shopResponse['offer_valid_until'] != null) {
-            _offerValidUntil = DateTime.parse(shopResponse['offer_valid_until']).toLocal();
+            _offerValidUntil =
+                DateTime.parse(shopResponse['offer_valid_until']).toLocal();
           } else {
             _offerValidUntil = null;
           }
@@ -216,12 +215,12 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
     setState(() => _isShopOpen = value);
   }
 
-  // ── Offer Logic & Validation ──────────────────────────────────────────────
   void _generateCouponCode() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final random = Random();
     final code = String.fromCharCodes(Iterable.generate(
-      6, (_) => chars.codeUnitAt(random.nextInt(chars.length)),
+      6,
+      (_) => chars.codeUnitAt(random.nextInt(chars.length)),
     ));
     setState(() {
       _offerCodeCtrl.text = 'SAVE$code';
@@ -231,7 +230,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
   Future<void> _pickExpiryDate() async {
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: _offerValidUntil ?? DateTime.now().add(const Duration(days: 1)),
+      initialDate:
+          _offerValidUntil ?? DateTime.now().add(const Duration(days: 1)),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       builder: (context, child) {
@@ -284,7 +284,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
       minAmount = double.tryParse(minAmtStr);
     }
 
-    // Strict Validation if the offer is marked as ACTIVE
     if (_isOfferActive) {
       if (name.isEmpty) {
         _showError("Offer Name is required to activate an offer.");
@@ -309,9 +308,7 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
     }
 
     try {
-      await Supabase.instance.client
-          .from('barber_shops')
-          .update({
+      await Supabase.instance.client.from('barber_shops').update({
         'offer_is_active': _isOfferActive,
         'offer_name': name.isEmpty ? null : name,
         'offer_percentage': percent,
@@ -320,8 +317,7 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
         'offer_t_and_c': tnc.isEmpty ? null : tnc,
         'offer_min_amount': minAmount ?? 0.0,
         'offer_valid_until': _offerValidUntil?.toUtc().toIso8601String(),
-      })
-          .eq('id', _shopData!['id']);
+      }).eq('id', _shopData!['id']);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -378,7 +374,9 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                               ? accentOrange.withValues(alpha: 0.15)
                               : borderLight,
                           child: Text(
-                            (shop['name'] as String).isNotEmpty ? shop['name'][0].toUpperCase() : 'S',
+                            (shop['name'] as String).isNotEmpty
+                                ? shop['name'][0].toUpperCase()
+                                : 'S',
                             style: TextStyle(
                               color: isSelected ? accentOrange : textGray,
                             ),
@@ -387,7 +385,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                         title: Text(
                           shop['name'] ?? 'Shop',
                           style: GoogleFonts.poppins(
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
                             color: isSelected ? accentOrange : textDark,
                           ),
                         ),
@@ -407,7 +406,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                       contentPadding: const EdgeInsets.symmetric(vertical: 4),
                       leading: CircleAvatar(
                         backgroundColor: accentOrange.withValues(alpha: 0.1),
-                        child: const Icon(Icons.add_business_rounded, color: accentOrange),
+                        child: const Icon(Icons.add_business_rounded,
+                            color: accentOrange),
                       ),
                       title: Text(
                         "Add New Salon",
@@ -420,7 +420,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                         Navigator.pop(context);
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const BarberShopDetailsPage()),
+                          MaterialPageRoute(
+                              builder: (_) => const BarberShopDetailsPage()),
                         ).then((_) => _loadShopData());
                       },
                     ),
@@ -444,8 +445,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
     if (_shopData == null) return;
     await Supabase.instance.client
         .from('barber_shops')
-        .update({'recruitment_message': _recruitmentCtrl.text.trim()})
-        .eq('id', _shopData!['id']);
+        .update({'recruitment_message': _recruitmentCtrl.text.trim()}).eq(
+            'id', _shopData!['id']);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -482,7 +483,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               ),
               if (_allShops.length > 1) ...[
                 const SizedBox(width: 4),
-                const Icon(Icons.keyboard_arrow_down_rounded, color: accentOrange, size: 24),
+                const Icon(Icons.keyboard_arrow_down_rounded,
+                    color: accentOrange, size: 24),
               ],
             ],
           ),
@@ -494,7 +496,7 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const OwnerHomePage()),
-                    (route) => false,
+                (route) => false,
               );
             },
           ),
@@ -514,44 +516,45 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: SpinKitPulsingGrid(color: accentOrange, size: 50.0))
+          ? const Center(
+              child: SpinKitPulsingGrid(color: accentOrange, size: 50.0))
           : _shopData == null
-          ? _buildNoShopView()
-          : RefreshIndicator(
-        color: accentOrange,
-        onRefresh: _loadShopData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildShopHeaderCard(),
-              const SizedBox(height: 16),
-              _buildRevenueStatsRow(),
-              const SizedBox(height: 16),
-              _buildStatusCard(),
-              const SizedBox(height: 24),
-              _buildStructuredOfferCard(),
-              const SizedBox(height: 16),
-              _buildQuickInputCard(
-                title: "We're Hiring!",
-                hint: "e.g. Looking for experienced colourist",
-                controller: _recruitmentCtrl,
-                icon: Icons.work_outline_rounded,
-                onSave: _updateRecruitment,
-              ),
-              const SizedBox(height: 32),
-              _buildServicesSection(),
-              const SizedBox(height: 32),
-              _buildStaffSection(),
-              const SizedBox(height: 32),
-              _buildBookingHistorySection(),
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
-      ),
+              ? _buildNoShopView()
+              : RefreshIndicator(
+                  color: accentOrange,
+                  onRefresh: _loadShopData,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildShopHeaderCard(),
+                        const SizedBox(height: 16),
+                        _buildRevenueStatsRow(),
+                        const SizedBox(height: 16),
+                        _buildStatusCard(),
+                        const SizedBox(height: 24),
+                        _buildStructuredOfferCard(),
+                        const SizedBox(height: 16),
+                        _buildQuickInputCard(
+                          title: "We're Hiring!",
+                          hint: "e.g. Looking for experienced colourist",
+                          controller: _recruitmentCtrl,
+                          icon: Icons.work_outline_rounded,
+                          onSave: _updateRecruitment,
+                        ),
+                        const SizedBox(height: 32),
+                        _buildServicesSection(),
+                        const SizedBox(height: 32),
+                        _buildStaffSection(),
+                        const SizedBox(height: 32),
+                        _buildBookingHistorySection(),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  ),
+                ),
     );
   }
 
@@ -601,14 +604,15 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                 backgroundColor: accentOrange,
                 foregroundColor: Colors.white,
                 padding:
-                const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
                 elevation: 0,
               ),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const BarberShopDetailsPage()),
+                MaterialPageRoute(
+                    builder: (_) => const BarberShopDetailsPage()),
               ).then((_) => _loadShopData()),
             ),
           ],
@@ -642,10 +646,10 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               child: imageUrl.isNotEmpty
                   ? Image.network(imageUrl, fit: BoxFit.cover)
                   : Container(
-                color: borderLight,
-                child: Icon(Icons.storefront_rounded,
-                    size: 60, color: textGray.withValues(alpha: 0.6)),
-              ),
+                      color: borderLight,
+                      child: Icon(Icons.storefront_rounded,
+                          size: 60, color: textGray.withValues(alpha: 0.6)),
+                    ),
             ),
           ),
           Padding(
@@ -680,7 +684,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                       child: Text(
                         _isShopOpen ? "OPEN NOW" : "CLOSED",
                         style: GoogleFonts.poppins(
-                          color: _isShopOpen ? Colors.green.shade700 : Colors.red,
+                          color:
+                              _isShopOpen ? Colors.green.shade700 : Colors.red,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -844,9 +849,10 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
         color: cardBg,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: _isOfferActive ? accentOrange.withValues(alpha: 0.5) : borderLight,
-            width: 1.5
-        ),
+            color: _isOfferActive
+                ? accentOrange.withValues(alpha: 0.5)
+                : borderLight,
+            width: 1.5),
         boxShadow: [
           BoxShadow(
             color: accentOrange.withValues(alpha: 0.05),
@@ -869,7 +875,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                       color: accentOrange.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.local_offer_rounded, color: accentOrange, size: 20),
+                    child: const Icon(Icons.local_offer_rounded,
+                        color: accentOrange, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -933,11 +940,13 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                 child: OutlinedButton.icon(
                   onPressed: _generateCouponCode,
                   icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: Text("Generate", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+                  label: Text("Generate",
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: accentOrange,
                     side: const BorderSide(color: accentOrange),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ),
@@ -949,14 +958,16 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
             children: [
               Text(
                 "Valid Until *",
-                style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
+                style: GoogleFonts.poppins(
+                    fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
               ),
               const SizedBox(height: 6),
               InkWell(
                 onTap: _pickExpiryDate,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   decoration: BoxDecoration(
                     color: bgLight,
                     borderRadius: BorderRadius.circular(12),
@@ -964,12 +975,14 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_month_rounded, color: textGray, size: 20),
+                      const Icon(Icons.calendar_month_rounded,
+                          color: textGray, size: 20),
                       const SizedBox(width: 12),
                       Text(
                         _offerValidUntil == null
                             ? "Select Expiry Date & Time"
-                            : DateFormat('MMM d, yyyy - h:mm a').format(_offerValidUntil!),
+                            : DateFormat('MMM d, yyyy - h:mm a')
+                                .format(_offerValidUntil!),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           color: _offerValidUntil == null ? textGray : textDark,
@@ -1021,12 +1034,14 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                 backgroundColor: accentOrange,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: _updateOffer,
               child: Text(
                 "Save & Update Offer",
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
+                style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600, fontSize: 15),
               ),
             ),
           ),
@@ -1047,7 +1062,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
       children: [
         Text(
           label,
-          style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
+          style: GoogleFonts.poppins(
+              fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
         ),
         const SizedBox(height: 6),
         Container(
@@ -1063,9 +1079,11 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
             style: GoogleFonts.poppins(fontSize: 14, color: textDark),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: GoogleFonts.poppins(color: textGray.withValues(alpha: 0.6), fontSize: 13),
+              hintStyle: GoogleFonts.poppins(
+                  color: textGray.withValues(alpha: 0.6), fontSize: 13),
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),
         ),
@@ -1142,7 +1160,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
     );
   }
 
-  // ── Unified Add/Edit Service Dialog with Multi-Staff Chip Selection ──────
   Widget _buildServicesSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1166,7 +1183,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                   color: accentOrange.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.add_rounded, color: accentOrange, size: 24),
+                child: const Icon(Icons.add_rounded,
+                    color: accentOrange, size: 24),
               ),
             ),
           ],
@@ -1183,151 +1201,166 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
   void _showServiceDialog({Map<String, dynamic>? serviceToEdit}) {
     final bool isEdit = serviceToEdit != null;
 
-    final nameCtrl = TextEditingController(text: isEdit ? serviceToEdit['name'] : '');
-    final priceCtrl = TextEditingController(text: isEdit ? serviceToEdit['price'].toString() : '');
+    final nameCtrl =
+        TextEditingController(text: isEdit ? serviceToEdit['name'] : '');
+    final priceCtrl = TextEditingController(
+        text: isEdit ? serviceToEdit['price'].toString() : '');
 
-    List<int> selectedStaffIds = isEdit
-        ? List<int>.from(serviceToEdit['staff_ids'] ?? [])
-        : [];
+    List<int> selectedStaffIds =
+        isEdit ? List<int>.from(serviceToEdit['staff_ids'] ?? []) : [];
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Text(
-                isEdit ? "Edit Service" : "Add New Service",
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: textDark),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: nameCtrl,
-                      decoration: InputDecoration(
-                        labelText: "Service Name",
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: priceCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: "Price (₹)",
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    Text(
-                      "Assign Staff (Select multiple)",
-                      style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
-                    ),
-                    const SizedBox(height: 8),
-
-                    _staff.isEmpty
-                        ? Text("No staff added yet.", style: GoogleFonts.poppins(fontSize: 12, color: Colors.red))
-                        : Wrap(
-                      spacing: 8.0,
-                      runSpacing: 4.0,
-                      children: _staff.map((member) {
-                        final int memberId = member['id'] as int;
-                        final bool isSelected = selectedStaffIds.contains(memberId);
-
-                        return FilterChip(
-                          label: Text(
-                            member['name'] ?? 'Unknown',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: isSelected ? Colors.white : textDark,
-                            ),
-                          ),
-                          selected: isSelected,
-                          selectedColor: accentOrange,
-                          checkmarkColor: Colors.white,
-                          backgroundColor: bgLight,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(color: isSelected ? accentOrange : borderLight),
-                          ),
-                          onSelected: (bool selected) {
-                            setState(() {
-                              if (selected) {
-                                selectedStaffIds.add(memberId);
-                              } else {
-                                selectedStaffIds.remove(memberId);
-                              }
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Leave all unselected to assign to 'Anyone'",
-                      style: GoogleFonts.poppins(fontSize: 11, color: textGray, fontStyle: FontStyle.italic),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text("Cancel", style: TextStyle(color: textGray)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accentOrange,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      builder: (ctx) => StatefulBuilder(builder: (context, setState) {
+        return AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            isEdit ? "Edit Service" : "Add New Service",
+            style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w700, color: textDark),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: InputDecoration(
+                    labelText: "Service Name",
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
-                  onPressed: () async {
-                    if (nameCtrl.text.trim().isEmpty || priceCtrl.text.trim().isEmpty) return;
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: "Price (₹)",
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  "Assign Staff (Select multiple)",
+                  style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: textGray),
+                ),
+                const SizedBox(height: 8),
+                _staff.isEmpty
+                    ? Text("No staff added yet.",
+                        style: GoogleFonts.poppins(
+                            fontSize: 12, color: Colors.red))
+                    : Wrap(
+                        spacing: 8.0,
+                        runSpacing: 4.0,
+                        children: _staff.map((member) {
+                          final int memberId = member['id'] as int;
+                          final bool isSelected =
+                              selectedStaffIds.contains(memberId);
 
-                    final serviceData = {
-                      'salon_id': _shopData!['id'],
-                      'name': nameCtrl.text.trim(),
-                      'price': double.tryParse(priceCtrl.text) ?? 0,
-                      'staff_ids': selectedStaffIds,
-                    };
-
-                    try {
-                      if (isEdit) {
-                        await Supabase.instance.client
-                            .from('services')
-                            .update(serviceData)
-                            .eq('id', serviceToEdit['id']);
-                      } else {
-                        await Supabase.instance.client
-                            .from('services')
-                            .insert(serviceData);
-                      }
-
-                      Navigator.pop(ctx);
-                      _loadShopData();
-                    } catch (e) {
-                      debugPrint("Service save error: $e");
-                    }
-                  },
-                  child: Text(isEdit ? "Update" : "Add Service", style: const TextStyle(color: Colors.white)),
+                          return FilterChip(
+                            label: Text(
+                              member['name'] ?? 'Unknown',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                color: isSelected ? Colors.white : textDark,
+                              ),
+                            ),
+                            selected: isSelected,
+                            selectedColor: accentOrange,
+                            checkmarkColor: Colors.white,
+                            backgroundColor: bgLight,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                  color:
+                                      isSelected ? accentOrange : borderLight),
+                            ),
+                            onSelected: (bool selected) {
+                              setState(() {
+                                if (selected) {
+                                  selectedStaffIds.add(memberId);
+                                } else {
+                                  selectedStaffIds.remove(memberId);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
+                      ),
+                const SizedBox(height: 8),
+                Text(
+                  "Leave all unselected to assign to 'Anyone'",
+                  style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: textGray,
+                      fontStyle: FontStyle.italic),
                 ),
               ],
-            );
-          }
-      ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text("Cancel", style: TextStyle(color: textGray)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentOrange,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty ||
+                    priceCtrl.text.trim().isEmpty) return;
+
+                final serviceData = {
+                  'salon_id': _shopData!['id'],
+                  'name': nameCtrl.text.trim(),
+                  'price': double.tryParse(priceCtrl.text) ?? 0,
+                  'staff_ids': selectedStaffIds,
+                };
+
+                try {
+                  if (isEdit) {
+                    await Supabase.instance.client
+                        .from('services')
+                        .update(serviceData)
+                        .eq('id', serviceToEdit['id']);
+                  } else {
+                    await Supabase.instance.client
+                        .from('services')
+                        .insert(serviceData);
+                  }
+
+                  Navigator.pop(ctx);
+                  _loadShopData();
+                } catch (e) {
+                  debugPrint("Service save error: $e");
+                }
+              },
+              child: Text(isEdit ? "Update" : "Add Service",
+                  style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      }),
     );
   }
 
-  // ── Multi-Staff Service Item Card ─────────────────────────────────────────
   Widget _buildServiceItem(Map<String, dynamic> service) {
     List<dynamic> staffIds = service['staff_ids'] ?? [];
     String assignedNames = "Anyone";
 
     if (staffIds.isNotEmpty) {
-      final assignedStaff = _staff.where((s) => staffIds.contains(s['id'])).toList();
+      final assignedStaff =
+          _staff.where((s) => staffIds.contains(s['id'])).toList();
       if (assignedStaff.isNotEmpty) {
         assignedNames = assignedStaff.map((s) => s['name']).join(', ');
       }
@@ -1369,7 +1402,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.people_outline_rounded, size: 14, color: accentOrange),
+                    const Icon(Icons.people_outline_rounded,
+                        size: 14, color: accentOrange),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
@@ -1397,16 +1431,17 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
             ),
           ),
           const SizedBox(width: 8),
-
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                icon: const Icon(Icons.edit_outlined, color: Colors.blueAccent, size: 22),
+                icon: const Icon(Icons.edit_outlined,
+                    color: Colors.blueAccent, size: 22),
                 onPressed: () => _showServiceDialog(serviceToEdit: service),
               ),
               IconButton(
-                icon: Icon(Icons.delete_outline_rounded, color: Colors.red.shade400, size: 22),
+                icon: Icon(Icons.delete_outline_rounded,
+                    color: Colors.red.shade400, size: 22),
                 onPressed: () => _deleteService(service['id']),
               ),
             ],
@@ -1416,7 +1451,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
     );
   }
 
-  // ── Unified Add/Edit Staff Section ───────────────────────────────────────
   Widget _buildStaffSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1440,7 +1474,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                   color: accentOrange.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.add_rounded, color: accentOrange, size: 24),
+                child: const Icon(Icons.add_rounded,
+                    color: accentOrange, size: 24),
               ),
             ),
           ],
@@ -1503,17 +1538,17 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               ],
             ),
           ),
-
-          // Action Buttons: Edit and Delete
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                icon: const Icon(Icons.edit_outlined, color: Colors.blueAccent, size: 22),
+                icon: const Icon(Icons.edit_outlined,
+                    color: Colors.blueAccent, size: 22),
                 onPressed: () => _showStaffDialog(staffToEdit: member),
               ),
               IconButton(
-                icon: Icon(Icons.delete_outline_rounded, color: Colors.red.shade400, size: 22),
+                icon: Icon(Icons.delete_outline_rounded,
+                    color: Colors.red.shade400, size: 22),
                 onPressed: () => _deleteStaff(member['id']),
               ),
             ],
@@ -1547,9 +1582,12 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
   void _showStaffDialog({Map<String, dynamic>? staffToEdit}) {
     final bool isEdit = staffToEdit != null;
 
-    final nameCtrl = TextEditingController(text: isEdit ? staffToEdit['name'] : '');
-    final phoneCtrl = TextEditingController(text: isEdit ? (staffToEdit['phone'] ?? '') : '');
-    final specialtyCtrl = TextEditingController(text: isEdit ? (staffToEdit['specialty'] ?? '') : '');
+    final nameCtrl =
+        TextEditingController(text: isEdit ? staffToEdit['name'] : '');
+    final phoneCtrl =
+        TextEditingController(text: isEdit ? (staffToEdit['phone'] ?? '') : '');
+    final specialtyCtrl = TextEditingController(
+        text: isEdit ? (staffToEdit['specialty'] ?? '') : '');
 
     showDialog(
       context: context,
@@ -1557,7 +1595,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           isEdit ? "Edit Team Member" : "Add Team Member",
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: textDark),
+          style:
+              GoogleFonts.poppins(fontWeight: FontWeight.w700, color: textDark),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1566,7 +1605,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               controller: nameCtrl,
               decoration: InputDecoration(
                 labelText: "Full Name",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
             const SizedBox(height: 16),
@@ -1575,7 +1615,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: "Phone (optional)",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
             const SizedBox(height: 16),
@@ -1583,7 +1624,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               controller: specialtyCtrl,
               decoration: InputDecoration(
                 labelText: "Specialty (optional)",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ],
@@ -1596,7 +1638,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: accentOrange,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () async {
               if (nameCtrl.text.trim().isEmpty) return;
@@ -1604,8 +1647,12 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               final staffData = {
                 'salon_id': _shopData!['id'],
                 'name': nameCtrl.text.trim(),
-                'phone': phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
-                'specialty': specialtyCtrl.text.trim().isEmpty ? null : specialtyCtrl.text.trim(),
+                'phone': phoneCtrl.text.trim().isEmpty
+                    ? null
+                    : phoneCtrl.text.trim(),
+                'specialty': specialtyCtrl.text.trim().isEmpty
+                    ? null
+                    : specialtyCtrl.text.trim(),
               };
 
               try {
@@ -1621,12 +1668,13 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                 }
 
                 Navigator.pop(ctx);
-                _loadShopData(); // Refresh the list
+                _loadShopData();
               } catch (e) {
                 debugPrint("Staff save error: $e");
               }
             },
-            child: Text(isEdit ? "Update" : "Add Member", style: const TextStyle(color: Colors.white)),
+            child: Text(isEdit ? "Update" : "Add Member",
+                style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -1670,7 +1718,8 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                     ),
                   ),
                 ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16, color: accentOrange),
+                icon: const Icon(Icons.open_in_new_rounded,
+                    size: 16, color: accentOrange),
                 label: Text(
                   'View All',
                   style: GoogleFonts.poppins(
@@ -1769,7 +1818,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
       ),
       child: Row(
         children: [
-          // Avatar
           CircleAvatar(
             radius: 24,
             backgroundColor: accentOrange.withValues(alpha: 0.12),
@@ -1783,7 +1831,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
             ),
           ),
           const SizedBox(width: 14),
-          // Details
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1817,8 +1864,7 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                     const SizedBox(width: 4),
                     Text(
                       dateStr,
-                      style: GoogleFonts.poppins(
-                          fontSize: 12, color: textGray),
+                      style: GoogleFonts.poppins(fontSize: 12, color: textGray),
                     ),
                     const SizedBox(width: 10),
                     const Icon(Icons.access_time_rounded,
@@ -1826,8 +1872,7 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                     const SizedBox(width: 4),
                     Text(
                       timeStr,
-                      style: GoogleFonts.poppins(
-                          fontSize: 12, color: textGray),
+                      style: GoogleFonts.poppins(fontSize: 12, color: textGray),
                     ),
                   ],
                 ),
@@ -1835,7 +1880,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
             ),
           ),
           const SizedBox(width: 10),
-          // Right side: price + status
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -1850,8 +1894,7 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
                 ),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusBg,
                   borderRadius: BorderRadius.circular(20),
@@ -1892,10 +1935,6 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// FULL-SCREEN BOOKING HISTORY PAGE
-// ═══════════════════════════════════════════════════════════════════════════
-
 class BookingHistoryPage extends StatefulWidget {
   final int salonId;
   final String salonName;
@@ -1917,7 +1956,13 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
   List<Map<String, dynamic>> _all = [];
   bool _isLoading = true;
 
-  final List<String> _tabs = ['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled'];
+  final List<String> _tabs = [
+    'All',
+    'Pending',
+    'Confirmed',
+    'Completed',
+    'Cancelled'
+  ];
 
   @override
   void initState() {
@@ -1973,14 +2018,11 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
             Text(
               'Booking History',
               style: GoogleFonts.poppins(
-                  color: textDark,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18),
+                  color: textDark, fontWeight: FontWeight.w700, fontSize: 18),
             ),
             Text(
               widget.salonName,
-              style: GoogleFonts.poppins(
-                  color: textGray, fontSize: 12),
+              style: GoogleFonts.poppins(color: textGray, fontSize: 12),
             ),
           ],
         ),
@@ -1992,26 +2034,24 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
           indicatorColor: primaryTeal,
           indicatorWeight: 3,
           labelStyle:
-          GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
-          unselectedLabelStyle:
-          GoogleFonts.poppins(fontSize: 13),
+              GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+          unselectedLabelStyle: GoogleFonts.poppins(fontSize: 13),
           tabAlignment: TabAlignment.start,
           tabs: _tabs.map((t) => Tab(text: t)).toList(),
         ),
       ),
       body: _isLoading
           ? const Center(
-          child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0))
+              child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0))
           : RefreshIndicator(
-        color: primaryTeal,
-        onRefresh: _fetchAll,
-        child: TabBarView(
-          controller: _tabController,
-          children: _tabs
-              .map((tab) => _buildList(_filtered(tab)))
-              .toList(),
-        ),
-      ),
+              color: primaryTeal,
+              onRefresh: _fetchAll,
+              child: TabBarView(
+                controller: _tabController,
+                children:
+                    _tabs.map((tab) => _buildList(_filtered(tab))).toList(),
+              ),
+            ),
     );
   }
 
@@ -2021,13 +2061,12 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.event_busy_rounded, size: 64,
-                color: textGray.withValues(alpha: 0.4)),
+            Icon(Icons.event_busy_rounded,
+                size: 64, color: textGray.withValues(alpha: 0.4)),
             const SizedBox(height: 16),
             Text(
               'No bookings found',
-              style: GoogleFonts.poppins(
-                  color: textGray, fontSize: 16),
+              style: GoogleFonts.poppins(color: textGray, fontSize: 16),
             ),
           ],
         ),
@@ -2038,8 +2077,7 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) =>
-          _buildDetailCard(items[index]),
+      itemBuilder: (context, index) => _buildDetailCard(items[index]),
     );
   }
 
@@ -2051,13 +2089,12 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
     if (rawDate != null) dt = DateTime.tryParse(rawDate.toString())?.toLocal();
 
     final dateStr =
-    dt != null ? DateFormat('EEEE, MMMM d, yyyy').format(dt) : '—';
+        dt != null ? DateFormat('EEEE, MMMM d, yyyy').format(dt) : '—';
     final timeStr = dt != null ? DateFormat('h:mm a').format(dt) : '—';
     final service = booking['service_name'] ?? 'Service';
     final price = booking['price'];
     final status = (booking['status'] ?? 'pending').toString().toLowerCase();
-    final paymentStatus =
-    (booking['payment_status'] ?? '—').toString();
+    final paymentStatus = (booking['payment_status'] ?? '—').toString();
 
     Color statusColor;
     Color statusBg;
@@ -2101,7 +2138,6 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
       ),
       child: Column(
         children: [
-          // Header row
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Row(
@@ -2148,8 +2184,8 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      vertical: 5, horizontal: 10),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
                   decoration: BoxDecoration(
                     color: statusBg,
                     borderRadius: BorderRadius.circular(20),
@@ -2174,10 +2210,8 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
             ),
           ),
           const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
-          // Date / Time / Price row
           Padding(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
                 _infoChip(Icons.calendar_today_rounded, dateStr),
@@ -2198,8 +2232,7 @@ class _BookingHistoryPageState extends State<BookingHistoryPage>
                       ),
                     Text(
                       paymentStatus,
-                      style: GoogleFonts.poppins(
-                          fontSize: 11, color: textGray),
+                      style: GoogleFonts.poppins(fontSize: 11, color: textGray),
                     ),
                   ],
                 ),

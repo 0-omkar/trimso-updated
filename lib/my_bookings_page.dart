@@ -8,12 +8,11 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
 
-// ── File-level color constants ──
-const Color primaryTeal   = Color(0xFF147D73);
-const Color accentOrange  = Color(0xFFF59E0B);
-const Color bgLight       = Color(0xFFF8FAFC);
-const Color textDark      = Color(0xFF1E293B);
-const Color textGray      = Color(0xFF64748B);
+const Color primaryTeal = Color(0xFF147D73);
+const Color accentOrange = Color(0xFFF59E0B);
+const Color bgLight = Color(0xFFF8FAFC);
+const Color textDark = Color(0xFF1E293B);
+const Color textGray = Color(0xFF64748B);
 
 class MyBookingsPage extends StatefulWidget {
   const MyBookingsPage({super.key});
@@ -116,18 +115,18 @@ class _BookingListState extends State<BookingList> {
     _realtimeChannel = Supabase.instance.client
         .channel('public:bookings_user_${widget.statusFilter}')
         .onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'bookings',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'user_id',
-        value: userId,
-      ),
-      callback: (payload) {
-        _refreshList();
-      },
-    )
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'bookings',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (payload) {
+            _refreshList();
+          },
+        )
         .subscribe();
   }
 
@@ -172,7 +171,8 @@ class _BookingListState extends State<BookingList> {
       future: _bookingsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: primaryTeal));
+          return const Center(
+              child: CircularProgressIndicator(color: primaryTeal));
         }
 
         if (snapshot.hasError) {
@@ -259,13 +259,13 @@ class BookingCard extends StatelessWidget {
     required this.onUpdate,
   });
 
-  // -------------------------------------------------------------
-  // BULLETPROOF PDF GENERATION (FILE I/O DIRECTORY SAVING)
-  // -------------------------------------------------------------
   Future<void> _generateAndDownloadInvoice(BuildContext context) async {
     try {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Downloading Invoice..."), backgroundColor: primaryTeal, duration: Duration(seconds: 1)),
+        const SnackBar(
+            content: Text("Downloading Invoice..."),
+            backgroundColor: primaryTeal,
+            duration: Duration(seconds: 1)),
       );
 
       final doc = pw.Document();
@@ -277,11 +277,15 @@ class BookingCard extends StatelessWidget {
       final basePrice = (booking['price'] as num?)?.toDouble() ?? 0.0;
       final bookingId = booking['id']?.toString() ?? '000';
 
-      final DateTime dateTime = DateTime.parse(booking["booking_date"]).toLocal();
-      final String formattedDate = DateFormat('MMMM d, yyyy - h:mm a').format(dateTime);
+      final DateTime dateTime =
+          DateTime.parse(booking["booking_date"]).toLocal();
+      final String formattedDate =
+          DateFormat('MMMM d, yyyy - h:mm a').format(dateTime);
 
-      final List<dynamic> rawAddons = booking['addons'] != null ? List.from(booking['addons']) : [];
-      final acceptedAddons = rawAddons.where((a) => a['status'] == 'accepted').toList();
+      final List<dynamic> rawAddons =
+          booking['addons'] != null ? List.from(booking['addons']) : [];
+      final acceptedAddons =
+          rawAddons.where((a) => a['status'] == 'accepted').toList();
 
       double addonsTotal = 0;
       for (var a in acceptedAddons) {
@@ -307,25 +311,32 @@ class BookingCard extends StatelessWidget {
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        pw.Text(shopName, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+                        pw.Text(shopName,
+                            style: pw.TextStyle(
+                                fontSize: 24, fontWeight: pw.FontWeight.bold)),
                         pw.SizedBox(height: 4),
-                        pw.Text(shopAddress, style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
+                        pw.Text(shopAddress,
+                            style: const pw.TextStyle(
+                                fontSize: 12, color: PdfColors.grey700)),
                       ],
                     ),
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
-                        pw.Text("TAX INVOICE", style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: PdfColors.teal)),
+                        pw.Text("TAX INVOICE",
+                            style: pw.TextStyle(
+                                fontSize: 20,
+                                fontWeight: pw.FontWeight.bold,
+                                color: PdfColors.teal)),
                         pw.SizedBox(height: 4),
                         pw.Text("Invoice #: INV-$bookingId"),
-                        pw.Text("Date: ${DateFormat('dd MMM yyyy').format(DateTime.now())}"),
+                        pw.Text(
+                            "Date: ${DateFormat('dd MMM yyyy').format(DateTime.now())}"),
                       ],
                     ),
                   ],
                 ),
-
                 pw.SizedBox(height: 40),
-
                 pw.Container(
                     padding: const pw.EdgeInsets.all(12),
                     decoration: const pw.BoxDecoration(
@@ -338,34 +349,38 @@ class BookingCard extends StatelessWidget {
                           pw.Column(
                               crossAxisAlignment: pw.CrossAxisAlignment.start,
                               children: [
-                                pw.Text("Appointment Date & Time:", style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                                pw.Text("Appointment Date & Time:",
+                                    style: pw.TextStyle(
+                                        fontWeight: pw.FontWeight.bold)),
                                 pw.SizedBox(height: 4),
                                 pw.Text(formattedDate),
-                              ]
-                          ),
+                              ]),
                           pw.Column(
                               crossAxisAlignment: pw.CrossAxisAlignment.end,
                               children: [
-                                pw.Text("Payment Status:", style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                                pw.SizedBox(height: 4),
-                                pw.Text((booking['payment_status'] ?? 'Pending').toString().toUpperCase(),
+                                pw.Text("Payment Status:",
                                     style: pw.TextStyle(
-                                        color: booking['payment_status'] == 'paid' ? PdfColors.green : PdfColors.orange
-                                    )
-                                ),
-                              ]
-                          ),
-                        ]
-                    )
-                ),
-
+                                        fontWeight: pw.FontWeight.bold)),
+                                pw.SizedBox(height: 4),
+                                pw.Text(
+                                    (booking['payment_status'] ?? 'Pending')
+                                        .toString()
+                                        .toUpperCase(),
+                                    style: pw.TextStyle(
+                                        color:
+                                            booking['payment_status'] == 'paid'
+                                                ? PdfColors.green
+                                                : PdfColors.orange)),
+                              ]),
+                        ])),
                 pw.SizedBox(height: 30),
-
                 pw.Table.fromTextArray(
                   context: context,
                   border: null,
-                  headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-                  headerDecoration: const pw.BoxDecoration(color: PdfColors.teal),
+                  headerStyle: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                  headerDecoration:
+                      const pw.BoxDecoration(color: PdfColors.teal),
                   cellHeight: 30,
                   cellAlignments: {
                     0: pw.Alignment.centerLeft,
@@ -374,13 +389,14 @@ class BookingCard extends StatelessWidget {
                   data: [
                     ['Description', 'Amount (INR)'],
                     [serviceName, basePrice.toStringAsFixed(2)],
-                    ...acceptedAddons.map((addon) => ['Add-on: ${addon['name']}', (addon['price'] as num).toDouble().toStringAsFixed(2)]),
+                    ...acceptedAddons.map((addon) => [
+                          'Add-on: ${addon['name']}',
+                          (addon['price'] as num).toDouble().toStringAsFixed(2)
+                        ]),
                   ],
                 ),
-
                 pw.Divider(color: PdfColors.grey400),
                 pw.SizedBox(height: 10),
-
                 pw.Container(
                     alignment: pw.Alignment.centerRight,
                     child: pw.Row(
@@ -392,9 +408,11 @@ class BookingCard extends StatelessWidget {
                                 pw.Text("Taxable Value:"),
                                 pw.Text("GST (18%):"),
                                 pw.SizedBox(height: 8),
-                                pw.Text("GRAND TOTAL:", style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16)),
-                              ]
-                          ),
+                                pw.Text("GRAND TOTAL:",
+                                    style: pw.TextStyle(
+                                        fontWeight: pw.FontWeight.bold,
+                                        fontSize: 16)),
+                              ]),
                           pw.SizedBox(width: 30),
                           pw.Column(
                               crossAxisAlignment: pw.CrossAxisAlignment.end,
@@ -402,28 +420,24 @@ class BookingCard extends StatelessWidget {
                                 pw.Text(taxableValue.toStringAsFixed(2)),
                                 pw.Text(gstAmount.toStringAsFixed(2)),
                                 pw.SizedBox(height: 8),
-                                pw.Text(grandTotal.toStringAsFixed(2), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16)),
-                              ]
-                          ),
-                        ]
-                    )
-                ),
-
+                                pw.Text(grandTotal.toStringAsFixed(2),
+                                    style: pw.TextStyle(
+                                        fontWeight: pw.FontWeight.bold,
+                                        fontSize: 16)),
+                              ]),
+                        ])),
                 pw.Spacer(),
-
                 pw.Center(
                     child: pw.Text(
-                      "Thank you for choosing $shopName!",
-                      style: const pw.TextStyle(color: PdfColors.grey600),
-                    )
-                )
+                  "Thank you for choosing $shopName!",
+                  style: const pw.TextStyle(color: PdfColors.grey600),
+                ))
               ],
             );
           },
         ),
       );
 
-      // --- SAVE FILE TO DEVICE DIRECTLY ---
       final bytes = await doc.save();
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/Invoice_INV-$bookingId.pdf');
@@ -432,28 +446,32 @@ class BookingCard extends StatelessWidget {
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Invoice saved successfully!"), backgroundColor: Colors.green),
+          const SnackBar(
+              content: Text("Invoice saved successfully!"),
+              backgroundColor: Colors.green),
         );
       }
 
-      // Try to open it using the OS's native PDF viewer
       final result = await OpenFile.open(file.path);
 
       if (result.type != ResultType.done && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("File saved, but no PDF viewer found on your phone to open it."), backgroundColor: accentOrange),
+          const SnackBar(
+              content: Text(
+                  "File saved, but no PDF viewer found on your phone to open it."),
+              backgroundColor: accentOrange),
         );
       }
-
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to download: $e"), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text("Failed to download: $e"),
+              backgroundColor: Colors.red),
         );
       }
     }
   }
-  // -------------------------------------------------------------
 
   void _showAddServiceSheet(BuildContext context) {
     showModalBottomSheet(
@@ -477,8 +495,7 @@ class BookingCard extends StatelessWidget {
     try {
       await Supabase.instance.client
           .from('bookings')
-          .update({'status': 'rejected'})
-          .eq('id', booking['id']);
+          .update({'status': 'rejected'}).eq('id', booking['id']);
 
       final shopData = booking['barber_shops'] as Map<String, dynamic>? ?? {};
       final ownerId = shopData['owner_id'];
@@ -496,9 +513,11 @@ class BookingCard extends StatelessWidget {
       }
 
       onUpdate();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Booking cancelled")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Booking cancelled")));
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
     }
   }
 
@@ -509,20 +528,23 @@ class BookingCard extends StatelessWidget {
         title: const Text("Cancel Booking?"),
         content: const Text("Are you sure you want to cancel this booking?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("No")),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text("No")),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               _cancelBooking(context);
             },
-            child: const Text("Yes, Cancel", style: TextStyle(color: Colors.red)),
+            child:
+                const Text("Yes, Cancel", style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _rescheduleBooking(BuildContext context, DateTime newDate, String reason) async {
+  Future<void> _rescheduleBooking(
+      BuildContext context, DateTime newDate, String reason) async {
     try {
       await Supabase.instance.client.from('bookings').update({
         'reschedule_requested': true,
@@ -546,9 +568,11 @@ class BookingCard extends StatelessWidget {
       }
 
       onUpdate();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Reschedule request sent")));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Reschedule request sent")));
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
     }
   }
 
@@ -567,7 +591,8 @@ class BookingCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ListTile(
-                    title: Text(DateFormat('MMM dd, yyyy - HH:mm').format(selectedDateTime)),
+                    title: Text(DateFormat('MMM dd, yyyy - HH:mm')
+                        .format(selectedDateTime)),
                     trailing: const Icon(Icons.calendar_today),
                     onTap: () async {
                       final date = await showDatePicker(
@@ -583,7 +608,8 @@ class BookingCard extends StatelessWidget {
                         );
                         if (time != null) {
                           setDialogState(() {
-                            selectedDateTime = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                            selectedDateTime = DateTime(date.year, date.month,
+                                date.day, time.hour, time.minute);
                           });
                         }
                       }
@@ -591,17 +617,21 @@ class BookingCard extends StatelessWidget {
                   ),
                   TextField(
                     controller: reasonCtrl,
-                    decoration: const InputDecoration(labelText: "Reason for rescheduling"),
+                    decoration: const InputDecoration(
+                        labelText: "Reason for rescheduling"),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text("Cancel")),
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  _rescheduleBooking(context, selectedDateTime, reasonCtrl.text);
+                  _rescheduleBooking(
+                      context, selectedDateTime, reasonCtrl.text);
                 },
                 child: const Text("Send Request"),
               ),
@@ -665,7 +695,8 @@ class BookingCard extends StatelessWidget {
       }
     }
 
-    final List<dynamic> addons = booking['addons'] != null ? List.from(booking['addons']) : [];
+    final List<dynamic> addons =
+        booking['addons'] != null ? List.from(booking['addons']) : [];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -734,22 +765,32 @@ class BookingCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_today, size: 16, color: primaryTeal),
+                            const Icon(Icons.calendar_today,
+                                size: 16, color: primaryTeal),
                             const SizedBox(width: 6),
                             Text(
                               formattedDate,
-                              style: GoogleFonts.poppins(color: textDark, fontSize: 13, fontWeight: FontWeight.w500),
+                              style: GoogleFonts.poppins(
+                                  color: textDark,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.access_time, size: 16, color: primaryTeal),
+                            const Icon(Icons.access_time,
+                                size: 16, color: primaryTeal),
                             const SizedBox(width: 6),
                             Text(
-                              endTimeFormatted.isNotEmpty ? "$formattedTime - $endTimeFormatted" : formattedTime,
-                              style: GoogleFonts.poppins(color: textDark, fontSize: 13, fontWeight: FontWeight.w500),
+                              endTimeFormatted.isNotEmpty
+                                  ? "$formattedTime - $endTimeFormatted"
+                                  : formattedTime,
+                              style: GoogleFonts.poppins(
+                                  color: textDark,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
@@ -760,12 +801,13 @@ class BookingCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 12),
           Row(
             children: [
               Icon(
-                paymentStatus == 'paid' ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
+                paymentStatus == 'paid'
+                    ? Icons.check_circle_rounded
+                    : Icons.pending_actions_rounded,
                 size: 16,
                 color: paymentStatus == 'paid' ? Colors.green : Colors.orange,
               ),
@@ -778,18 +820,19 @@ class BookingCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: paymentStatus == 'paid' ? Colors.green : Colors.orange,
+                    color:
+                        paymentStatus == 'paid' ? Colors.green : Colors.orange,
                   ),
                 ),
               ),
             ],
           ),
-
           if (addons.isNotEmpty) ...[
             const Divider(height: 24),
             Text(
               "Requested Add-ons:",
-              style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
+              style: GoogleFonts.poppins(
+                  fontSize: 13, fontWeight: FontWeight.w600, color: textGray),
             ),
             const SizedBox(height: 8),
             ...addons.map((addon) {
@@ -818,21 +861,25 @@ class BookingCard extends StatelessWidget {
                         "${addon['name']} (+₹${addon['price']})",
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(fontSize: 14, decoration: decoration, color: textDark),
+                        style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            decoration: decoration,
+                            color: textDark),
                       ),
                     ),
                     Text(
                       status.toString().toUpperCase(),
-                      style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+                      style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: color),
                     )
                   ],
                 ),
               );
             }),
           ],
-
           const SizedBox(height: 20),
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -845,7 +892,6 @@ class BookingCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 16),
-
               Expanded(
                 child: Wrap(
                   alignment: WrapAlignment.end,
@@ -858,57 +904,73 @@ class BookingCard extends StatelessWidget {
                         onTap: () => _generateAndDownloadInvoice(context),
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: Colors.blue.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                            border:
+                                Border.all(color: Colors.blue.withOpacity(0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.receipt_long, size: 16, color: Colors.blue),
+                              const Icon(Icons.receipt_long,
+                                  size: 16, color: Colors.blue),
                               const SizedBox(width: 4),
                               Text(
                                 "Invoice",
-                                style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blue),
+                                style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.blue),
                               ),
                             ],
                           ),
                         ),
                       ),
-
                     if (status == "pending" || status == "accepted")
                       InkWell(
                         onTap: () => _showAddServiceSheet(context),
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: primaryTeal.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: primaryTeal.withOpacity(0.3)),
+                            border:
+                                Border.all(color: primaryTeal.withOpacity(0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.add, size: 16, color: primaryTeal),
+                              const Icon(Icons.add,
+                                  size: 16, color: primaryTeal),
                               const SizedBox(width: 4),
                               Text(
                                 "Add Service",
-                                style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: primaryTeal),
+                                style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: primaryTeal),
                               ),
                             ],
                           ),
                         ),
                       ),
-
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(color: statusBgColor, borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                          color: statusBgColor,
+                          borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         statusText,
-                        style: GoogleFonts.poppins(color: statusColor, fontWeight: FontWeight.w600, fontSize: 11),
+                        style: GoogleFonts.poppins(
+                            color: statusColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11),
                       ),
                     ),
                   ],
@@ -916,7 +978,6 @@ class BookingCard extends StatelessWidget {
               ),
             ],
           ),
-
           if (status == "pending" || status == "accepted") ...[
             const SizedBox(height: 16),
             Row(
@@ -928,9 +989,12 @@ class BookingCard extends StatelessWidget {
                       foregroundColor: Colors.red.shade700,
                       side: BorderSide(color: Colors.red.shade200),
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: Text("Cancel", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14)),
+                    child: Text("Cancel",
+                        style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -942,9 +1006,12 @@ class BookingCard extends StatelessWidget {
                       foregroundColor: primaryTeal,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: Text("Reschedule", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14)),
+                    child: Text("Reschedule",
+                        style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
                 ),
               ],
@@ -1025,8 +1092,7 @@ class _AddServiceBottomSheetState extends State<_AddServiceBottomSheet> {
 
       await Supabase.instance.client
           .from('bookings')
-          .update({'addons': currentAddons})
-          .eq('id', widget.bookingId);
+          .update({'addons': currentAddons}).eq('id', widget.bookingId);
 
       if (mounted) {
         Navigator.pop(context);
@@ -1070,52 +1136,69 @@ class _AddServiceBottomSheetState extends State<_AddServiceBottomSheet> {
             child: Container(
               width: 50,
               height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2)),
             ),
           ),
           const SizedBox(height: 20),
-
-          Text("Add Service", style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w700, color: textDark)),
+          Text("Add Service",
+              style: GoogleFonts.poppins(
+                  fontSize: 22, fontWeight: FontWeight.w700, color: textDark)),
           const SizedBox(height: 4),
-          Text("Select a service to add to this booking", style: GoogleFonts.poppins(color: textGray, fontSize: 15)),
+          Text("Select a service to add to this booking",
+              style: GoogleFonts.poppins(color: textGray, fontSize: 15)),
           const SizedBox(height: 20),
-
           if (_isSaving)
-            const Expanded(child: Center(child: CircularProgressIndicator(color: primaryTeal)))
+            const Expanded(
+                child: Center(
+                    child: CircularProgressIndicator(color: primaryTeal)))
           else if (_isLoading)
-            const Expanded(child: Center(child: CircularProgressIndicator(color: primaryTeal)))
+            const Expanded(
+                child: Center(
+                    child: CircularProgressIndicator(color: primaryTeal)))
           else if (_services.isEmpty)
-              const Expanded(child: Center(child: Text("No extra services available")))
-            else
-              Expanded(
-                child: ListView.separated(
-                  itemCount: _services.length,
-                  separatorBuilder: (c, i) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final service = _services[index];
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.grey[200]!),
-                      ),
-                      title: Text(
-                        service['name'],
-                        style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16, color: textDark),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text("₹${service['price']}", style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 16, color: primaryTeal)),
-                          const SizedBox(width: 12),
-                          const Icon(Icons.add_circle_outline, color: primaryTeal, size: 28),
-                        ],
-                      ),
-                      onTap: () => _addServiceToBooking(service),
-                    );
-                  },
-                ),
+            const Expanded(
+                child: Center(child: Text("No extra services available")))
+          else
+            Expanded(
+              child: ListView.separated(
+                itemCount: _services.length,
+                separatorBuilder: (c, i) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final service = _services[index];
+                  return ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: Colors.grey[200]!),
+                    ),
+                    title: Text(
+                      service['name'],
+                      style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                          color: textDark),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text("₹${service['price']}",
+                            style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                color: primaryTeal)),
+                        const SizedBox(width: 12),
+                        const Icon(Icons.add_circle_outline,
+                            color: primaryTeal, size: 28),
+                      ],
+                    ),
+                    onTap: () => _addServiceToBooking(service),
+                  );
+                },
               ),
+            ),
         ],
       ),
     );

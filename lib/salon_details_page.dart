@@ -1,4 +1,3 @@
-// lib/salon_details_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,7 +18,6 @@ class SalonDetailsPage extends StatefulWidget {
 }
 
 class _SalonDetailsPageState extends State<SalonDetailsPage> {
-  // App Theme Colors
   final Color primaryTeal = const Color(0xFF147D73);
   final Color accentOrange = const Color(0xFFF59E0B);
   final Color bgLight = const Color(0xFFF8FAFC);
@@ -90,7 +88,8 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
     if (lat == null || lng == null) {
       final address = widget.salon['address'] ?? '';
       if (address.isNotEmpty) {
-        final Uri queryUrl = Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}");
+        final Uri queryUrl = Uri.parse(
+            "https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}");
         await launchUrl(queryUrl, mode: LaunchMode.externalApplication);
       }
       return;
@@ -100,7 +99,8 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
     if (await canLaunchUrl(googleMapsUrl)) {
       await launchUrl(googleMapsUrl);
     } else {
-      final webUrl = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng");
+      final webUrl = Uri.parse(
+          "https://www.google.com/maps/search/?api=1&query=$lat,$lng");
       await launchUrl(webUrl, mode: LaunchMode.externalApplication);
     }
   }
@@ -109,7 +109,9 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
     String? rawPhone = widget.salon['shop_phone'] as String?;
     if (rawPhone == null || rawPhone.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Phone number not available"), backgroundColor: Colors.red),
+        const SnackBar(
+            content: Text("Phone number not available"),
+            backgroundColor: Colors.red),
       );
       return;
     }
@@ -166,7 +168,9 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
     int reviewCount = 0;
     double rating = 0.0;
 
-    if (widget.salon['reviews'] != null && widget.salon['reviews'] is List && (widget.salon['reviews'] as List).isNotEmpty) {
+    if (widget.salon['reviews'] != null &&
+        widget.salon['reviews'] is List &&
+        (widget.salon['reviews'] as List).isNotEmpty) {
       final reviewsList = widget.salon['reviews'] as List;
       reviewCount = reviewsList.length;
 
@@ -190,7 +194,8 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
             elevation: 0,
             leading: Container(
               margin: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
               child: IconButton(
                 icon: const Icon(Icons.arrow_back, color: Colors.black),
                 onPressed: () => Navigator.pop(context),
@@ -199,7 +204,8 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
             actions: [
               Container(
                 margin: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                    color: Colors.white, shape: BoxShape.circle),
                 child: IconButton(
                   icon: const Icon(Icons.share, color: Colors.black),
                   onPressed: _shareSalon,
@@ -212,18 +218,24 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                   if (images.isNotEmpty)
                     PageView.builder(
                       controller: _imagePageController,
-                      onPageChanged: (index) => setState(() => _currentImageIndex = index),
+                      onPageChanged: (index) =>
+                          setState(() => _currentImageIndex = index),
                       itemCount: images.length,
                       itemBuilder: (context, index) {
                         return Image.network(
                           images[index].toString(),
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(color: Colors.grey[200], child: const Icon(Icons.broken_image, size: 50)),
+                          errorBuilder: (_, __, ___) => Container(
+                              color: Colors.grey[200],
+                              child: const Icon(Icons.broken_image, size: 50)),
                         );
                       },
                     )
                   else
-                    Container(color: Colors.grey[200], child: const Icon(Icons.store, size: 60, color: Colors.grey)),
+                    Container(
+                        color: Colors.grey[200],
+                        child: const Icon(Icons.store,
+                            size: 60, color: Colors.grey)),
                   if (images.length > 1)
                     Positioned(
                       bottom: 30,
@@ -233,12 +245,16 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
                           images.length,
-                              (index) => AnimatedContainer(
+                          (index) => AnimatedContainer(
                             duration: const Duration(milliseconds: 300),
                             margin: const EdgeInsets.symmetric(horizontal: 4),
                             height: 8,
                             width: _currentImageIndex == index ? 24 : 8,
-                            decoration: BoxDecoration(color: _currentImageIndex == index ? Colors.white : Colors.white54, borderRadius: BorderRadius.circular(4)),
+                            decoration: BoxDecoration(
+                                color: _currentImageIndex == index
+                                    ? Colors.white
+                                    : Colors.white54,
+                                borderRadius: BorderRadius.circular(4)),
                           ),
                         ),
                       ),
@@ -253,18 +269,31 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.salon['name'] ?? 'Unknown Salon', style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.w700, color: textDark)),
+                  Text(widget.salon['name'] ?? 'Unknown Salon',
+                      style: GoogleFonts.poppins(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: textDark)),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Icon(Icons.star, color: accentOrange, size: 18),
                       const SizedBox(width: 4),
-                      Text(rating.toStringAsFixed(1), style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark)),
+                      Text(rating.toStringAsFixed(1),
+                          style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.bold, color: textDark)),
                       const SizedBox(width: 4),
-                      Text("($reviewCount)", style: GoogleFonts.poppins(color: textGray, fontSize: 13)),
+                      Text("($reviewCount)",
+                          style: GoogleFonts.poppins(
+                              color: textGray, fontSize: 13)),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text("•  ${widget.salon['address'] ?? 'No Address'}", maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(color: textGray, fontSize: 13)),
+                        child: Text(
+                            "•  ${widget.salon['address'] ?? 'No Address'}",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                                color: textGray, fontSize: 13)),
                       ),
                     ],
                   ),
@@ -272,20 +301,26 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildActionButton(Icons.directions, "Directions", true, _launchNavigation),
+                      _buildActionButton(Icons.directions, "Directions", true,
+                          _launchNavigation),
                       _buildActionButton(Icons.call, "Call", false, _callShop),
-                      _buildActionButton(Icons.star_outline, "Reviews", false, _goToReviewsPage),
-                      _buildActionButton(Icons.share, "Share", false, _shareSalon),
+                      _buildActionButton(Icons.star_outline, "Reviews", false,
+                          _goToReviewsPage),
+                      _buildActionButton(
+                          Icons.share, "Share", false, _shareSalon),
                     ],
                   ),
-
                   if (isOfferActive) ...[
                     const Divider(height: 40),
                     Row(
                       children: [
                         Icon(Icons.local_offer, color: accentOrange),
                         const SizedBox(width: 8),
-                        Text("Offers", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
+                        Text("Offers",
+                            style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: textDark)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -295,7 +330,8 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                       decoration: BoxDecoration(
                         color: accentOrange.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: accentOrange.withOpacity(0.3)),
+                        border:
+                            Border.all(color: accentOrange.withOpacity(0.3)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,54 +341,83 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                             children: [
                               Text(
                                 widget.salon['offer_name'] ?? 'Special Offer',
-                                style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.bold, fontSize: 16),
+                                style: GoogleFonts.poppins(
+                                    color: textDark,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(color: accentOrange, borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                    color: accentOrange,
+                                    borderRadius: BorderRadius.circular(8)),
                                 child: Text(
                                   "${widget.salon['offer_percentage']}% OFF",
-                                  style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                  style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12),
                                 ),
                               )
                             ],
                           ),
                           const SizedBox(height: 8),
                           if (widget.salon['offer_description'] != null)
-                            Text(widget.salon['offer_description'], style: GoogleFonts.poppins(color: textDark, fontSize: 13)),
+                            Text(widget.salon['offer_description'],
+                                style: GoogleFonts.poppins(
+                                    color: textDark, fontSize: 13)),
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              Text("Code: ", style: GoogleFonts.poppins(color: textGray, fontSize: 13)),
+                              Text("Code: ",
+                                  style: GoogleFonts.poppins(
+                                      color: textGray, fontSize: 13)),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                    border: Border.all(color: textGray.withOpacity(0.5)),
-                                    borderRadius: BorderRadius.circular(4)
-                                ),
+                                    border: Border.all(
+                                        color: textGray.withOpacity(0.5)),
+                                    borderRadius: BorderRadius.circular(4)),
                                 child: Text(
                                   widget.salon['offer_coupon_code'] ?? '',
-                                  style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.bold, letterSpacing: 1, fontSize: 13),
+                                  style: GoogleFonts.poppins(
+                                      color: textDark,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1,
+                                      fontSize: 13),
                                 ),
                               ),
                             ],
                           ),
-                          if (widget.salon['offer_min_amount'] != null && (widget.salon['offer_min_amount'] as num) > 0)
+                          if (widget.salon['offer_min_amount'] != null &&
+                              (widget.salon['offer_min_amount'] as num) > 0)
                             Padding(
                               padding: const EdgeInsets.only(top: 6.0),
-                              child: Text("Min. spend ₹${(widget.salon['offer_min_amount'] as num).toStringAsFixed(0)}", style: GoogleFonts.poppins(color: textGray, fontSize: 12)),
+                              child: Text(
+                                  "Min. spend ₹${(widget.salon['offer_min_amount'] as num).toStringAsFixed(0)}",
+                                  style: GoogleFonts.poppins(
+                                      color: textGray, fontSize: 12)),
                             )
                         ],
                       ),
                     ),
-                  ]
-                  else if (widget.salon['today_offer'] != null && widget.salon['today_offer'].toString().trim().isNotEmpty) ...[
+                  ] else if (widget.salon['today_offer'] != null &&
+                      widget.salon['today_offer']
+                          .toString()
+                          .trim()
+                          .isNotEmpty) ...[
                     const Divider(height: 40),
                     Row(
                       children: [
                         Icon(Icons.local_offer, color: accentOrange),
                         const SizedBox(width: 8),
-                        Text("Offers", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
+                        Text("Offers",
+                            style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: textDark)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -362,25 +427,43 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                       decoration: BoxDecoration(
                         color: accentOrange.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: accentOrange.withOpacity(0.3)),
+                        border:
+                            Border.all(color: accentOrange.withOpacity(0.3)),
                       ),
                       child: Text(
                         widget.salon['today_offer'].toString(),
-                        style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.w600, fontSize: 15),
+                        style: GoogleFonts.poppins(
+                            color: textDark,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15),
                       ),
                     ),
                   ],
-
                   const Divider(height: 40),
-                  Text("About", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
+                  Text("About",
+                      style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: textDark)),
                   const SizedBox(height: 8),
-                  Text("Experience world-class grooming services at ${widget.salon['name']}. We offer haircuts, shaving, spa treatments and more.", style: GoogleFonts.poppins(color: textGray, height: 1.5)),
+                  Text(
+                      "Experience world-class grooming services at ${widget.salon['name']}. We offer haircuts, shaving, spa treatments and more.",
+                      style: GoogleFonts.poppins(color: textGray, height: 1.5)),
                   const Divider(height: 40),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("Reviews", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
-                      TextButton(onPressed: _goToReviewsPage, child: Text("See All", style: GoogleFonts.poppins(color: primaryTeal, fontWeight: FontWeight.w600))),
+                      Text("Reviews",
+                          style: GoogleFonts.poppins(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: textDark)),
+                      TextButton(
+                          onPressed: _goToReviewsPage,
+                          child: Text("See All",
+                              style: GoogleFonts.poppins(
+                                  color: primaryTeal,
+                                  fontWeight: FontWeight.w600))),
                     ],
                   ),
                   if (_isLoadingReviews)
@@ -391,7 +474,10 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                     Column(
                       children: _reviews.map((review) {
                         final profile = review['profiles'] ?? {};
-                        return _buildReviewItem(profile['full_name'] ?? 'Anonymous', review['rating'], review['comment']);
+                        return _buildReviewItem(
+                            profile['full_name'] ?? 'Anonymous',
+                            review['rating'],
+                            review['comment']);
                       }).toList(),
                     ),
                   const SizedBox(height: 100),
@@ -403,11 +489,22 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, -4))]),
+        decoration: const BoxDecoration(color: Colors.white, boxShadow: [
+          BoxShadow(
+              color: Colors.black12, blurRadius: 10, offset: Offset(0, -4))
+        ]),
         child: ElevatedButton(
           onPressed: () => _showBookingSheet(context),
-          style: ElevatedButton.styleFrom(backgroundColor: primaryTeal, padding: const EdgeInsets.symmetric(vertical: 18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-          child: Text("Book Appointment", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.white, fontSize: 16)),
+          style: ElevatedButton.styleFrom(
+              backgroundColor: primaryTeal,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16))),
+          child: Text("Book Appointment",
+              style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  fontSize: 16)),
         ),
       ),
     );
@@ -417,45 +514,64 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey[100]!)),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey[100]!)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              CircleAvatar(radius: 16, backgroundColor: primaryTeal.withOpacity(0.1), child: Text(name[0].toUpperCase(), style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold))),
+              CircleAvatar(
+                  radius: 16,
+                  backgroundColor: primaryTeal.withOpacity(0.1),
+                  child: Text(name[0].toUpperCase(),
+                      style: TextStyle(
+                          color: primaryTeal, fontWeight: FontWeight.bold))),
               const SizedBox(width: 12),
-              Expanded(child: Text(name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: textDark))),
-              Text("$rating ⭐", style: TextStyle(color: accentOrange, fontWeight: FontWeight.bold)),
+              Expanded(
+                  child: Text(name,
+                      style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600, color: textDark))),
+              Text("$rating ⭐",
+                  style: TextStyle(
+                      color: accentOrange, fontWeight: FontWeight.bold)),
             ],
           ),
-          if (comment != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(comment, style: TextStyle(fontSize: 13, color: textGray))),
+          if (comment != null)
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(comment,
+                    style: TextStyle(fontSize: 13, color: textGray))),
         ],
       ),
     );
   }
 
-  Widget _buildActionButton(IconData icon, String label, bool isPrimary, VoidCallback onTap) {
+  Widget _buildActionButton(
+      IconData icon, String label, bool isPrimary, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: isPrimary ? primaryTeal.withOpacity(0.1) : Colors.grey[50], shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color:
+                    isPrimary ? primaryTeal.withOpacity(0.1) : Colors.grey[50],
+                shape: BoxShape.circle),
             child: Icon(icon, color: isPrimary ? primaryTeal : textDark),
           ),
           const SizedBox(height: 8),
-          Text(label, style: GoogleFonts.poppins(fontSize: 12, color: textDark, fontWeight: FontWeight.w500)),
+          Text(label,
+              style: GoogleFonts.poppins(
+                  fontSize: 12, color: textDark, fontWeight: FontWeight.w500)),
         ],
       ),
     );
   }
 }
-
-// ==========================================
-// THEMED CHECKOUT BOTTOM SHEET
-// ==========================================
 
 class _BookingBottomSheet extends StatefulWidget {
   final Map<String, dynamic> salon;
@@ -466,7 +582,6 @@ class _BookingBottomSheet extends StatefulWidget {
 }
 
 class _BookingBottomSheetState extends State<_BookingBottomSheet> {
-  // App Theme Colors
   final Color primaryTeal = const Color(0xFF147D73);
   final Color accentOrange = const Color(0xFFF59E0B);
   final Color bgLight = const Color(0xFFF8FAFC);
@@ -474,8 +589,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   final Color textGray = const Color(0xFF64748B);
 
   late Razorpay _razorpay;
-  // Razorpay key is loaded from .env at runtime.
-  // Switch RAZORPAY_KEY in .env from rzp_test_... to rzp_live_... before release.
+
   late final String _razorpayKey;
 
   List<Map<String, dynamic>> _services = [];
@@ -487,14 +601,12 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   DateTime _selectedDate = DateTime.now();
   DateTime? _selectedSlot;
 
-  // DURATION LOGIC VARIABLES
   int _totalDurationMinutes = 0;
   DateTime? _estimatedEndTime;
   List<Map<String, dynamic>> _existingBookings = [];
 
-  // Period Smart Grid state
-  int _selectedPeriod = 0; // 0=Morning, 1=Afternoon, 2=Evening
-  // Maps ISO time string -> booking count for the selected day
+  int _selectedPeriod = 0;
+
   Map<String, int> _slotBookingCounts = {};
 
   int _startHour = 9;
@@ -508,7 +620,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   String _unisexCategory = 'men';
   String _selectedPaymentMethod = 'razorpay';
 
-  // --- COUPON STATE VARIABLES ---
   final TextEditingController _couponCtrl = TextEditingController();
   double _appliedDiscount = 0.0;
   String? _appliedCouponCode;
@@ -517,16 +628,40 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   double _offerPercentage = 0.0;
 
   static const List<String> _menKeywords = [
-    'haircut', 'hair cut', 'fade', 'beard', 'shave', 'trim',
-    'hairspa', 'hair spa', 'lavda', 'lasun', 'wax', 'face'
+    'haircut',
+    'hair cut',
+    'fade',
+    'beard',
+    'shave',
+    'trim',
+    'hairspa',
+    'hair spa',
+    'lavda',
+    'lasun',
+    'wax',
+    'face'
   ];
   static const List<String> _womenKeywords = [
-    'haircut', 'hair cut', 'hairspa', 'hair spa', 'manicure',
-    'medicure', 'pedicure', 'bhang', 'bhosda', 'facial',
-    'waxing', 'threading', 'color', 'highlights', 'keratin'
+    'haircut',
+    'hair cut',
+    'hairspa',
+    'hair spa',
+    'manicure',
+    'medicure',
+    'pedicure',
+    'bhang',
+    'bhosda',
+    'facial',
+    'waxing',
+    'threading',
+    'color',
+    'highlights',
+    'keratin'
   ];
 
-  bool get _isUnisex => (widget.salon['target_gender'] ?? '').toString().toLowerCase() == 'unisex';
+  bool get _isUnisex =>
+      (widget.salon['target_gender'] ?? '').toString().toLowerCase() ==
+      'unisex';
 
   List<Map<String, dynamic>> _filteredServices() {
     if (!_isUnisex) return _services;
@@ -543,11 +678,11 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     super.initState();
     _parseOpeningHours();
 
-    if (DateTime.now().hour >= _endHour || (DateTime.now().hour == _endHour - 1 && DateTime.now().minute > 30)) {
+    if (DateTime.now().hour >= _endHour ||
+        (DateTime.now().hour == _endHour - 1 && DateTime.now().minute > 30)) {
       _selectedDate = DateTime.now().add(const Duration(days: 1));
     }
 
-    // Load Razorpay key from .env (never hardcoded in source)
     _razorpayKey = dotenv.env['RAZORPAY_KEY'] ?? '';
     assert(_razorpayKey.isNotEmpty, 'RAZORPAY_KEY is missing from .env');
 
@@ -581,7 +716,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     return true;
   }
 
-  // --- DYNAMIC DURATION LOGIC ---
   void _toggleService(Map<String, dynamic> service) {
     setState(() {
       if (_selectedServices.contains(service)) {
@@ -594,24 +728,29 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         return sum + ((s['duration_minutes'] as num?)?.toInt() ?? 30);
       });
 
-      if (_selectedSlot != null && !_canBookAt(_selectedSlot!, _totalDurationMinutes)) {
+      if (_selectedSlot != null &&
+          !_canBookAt(_selectedSlot!, _totalDurationMinutes)) {
         _selectedSlot = null;
         _estimatedEndTime = null;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Selected time is no longer available for the total duration. Please pick another time.")),
+          const SnackBar(
+              content: Text(
+                  "Selected time is no longer available for the total duration. Please pick another time.")),
         );
       } else if (_selectedSlot != null) {
-        _estimatedEndTime = _selectedSlot!.add(Duration(minutes: _totalDurationMinutes));
+        _estimatedEndTime =
+            _selectedSlot!.add(Duration(minutes: _totalDurationMinutes));
       }
 
       if (_appliedCouponCode != null) {
-        double newSubtotal = _selectedServices.fold(0, (sum, s) => sum + (s['price'] as num).toDouble());
+        double newSubtotal = _selectedServices.fold(
+            0, (sum, s) => sum + (s['price'] as num).toDouble());
         if (newSubtotal < _offerMinAmount) {
           _appliedCouponCode = null;
           _appliedDiscount = 0.0;
-          ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Coupon removed: Minimum spend not met."), backgroundColor: Colors.orange)
-          );
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text("Coupon removed: Minimum spend not met."),
+              backgroundColor: Colors.orange));
         } else {
           _appliedDiscount = newSubtotal * (_offerPercentage / 100);
         }
@@ -628,7 +767,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     try {
       final response = await Supabase.instance.client
           .from('barber_shops')
-          .select('offer_is_active, offer_coupon_code, offer_percentage, offer_min_amount, offer_valid_until')
+          .select(
+              'offer_is_active, offer_coupon_code, offer_percentage, offer_min_amount, offer_valid_until')
           .eq('id', widget.salon['id'])
           .maybeSingle();
 
@@ -640,23 +780,28 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         return;
       }
 
-      final actualCode = response['offer_coupon_code']?.toString().trim().toUpperCase();
+      final actualCode =
+          response['offer_coupon_code']?.toString().trim().toUpperCase();
       if (code != actualCode) {
         _showError("Invalid coupon code.");
         setState(() => _isApplyingCoupon = false);
         return;
       }
 
-      double currentSubtotal = _selectedServices.fold(0, (sum, s) => sum + (s['price'] as num).toDouble());
-      final double minAmount = (response['offer_min_amount'] as num?)?.toDouble() ?? 0.0;
+      double currentSubtotal = _selectedServices.fold(
+          0, (sum, s) => sum + (s['price'] as num).toDouble());
+      final double minAmount =
+          (response['offer_min_amount'] as num?)?.toDouble() ?? 0.0;
 
       if (currentSubtotal < minAmount) {
-        _showError("Minimum spend of ₹${minAmount.toStringAsFixed(0)} required.");
+        _showError(
+            "Minimum spend of ₹${minAmount.toStringAsFixed(0)} required.");
         setState(() => _isApplyingCoupon = false);
         return;
       }
 
-      final double percent = (response['offer_percentage'] as num?)?.toDouble() ?? 0.0;
+      final double percent =
+          (response['offer_percentage'] as num?)?.toDouble() ?? 0.0;
       final calculatedDiscount = currentSubtotal * (percent / 100);
 
       setState(() {
@@ -668,14 +813,16 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
       FocusScope.of(context).unfocus();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text("Coupon applied successfully!", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            margin: EdgeInsets.only(bottom: MediaQuery.of(context).size.height - 150, left: 20, right: 20),
-          )
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: const Text("Coupon applied successfully!",
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.green,
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.only(
+            bottom: MediaQuery.of(context).size.height - 150,
+            left: 20,
+            right: 20),
+      ));
     } catch (e) {
       debugPrint("COUPON DATABASE ERROR: $e");
       _showError("Error applying coupon: DB columns might be missing.");
@@ -685,21 +832,23 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message, style: const TextStyle(color: Colors.white)),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-          margin: EdgeInsets.only(bottom: MediaQuery.of(context).size.height - 150, left: 20, right: 20),
-        )
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message, style: const TextStyle(color: Colors.white)),
+      backgroundColor: Colors.red,
+      behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.only(
+          bottom: MediaQuery.of(context).size.height - 150,
+          left: 20,
+          right: 20),
+    ));
   }
 
   void _parseOpeningHours() {
     String? hoursStr = widget.salon['opening_hours']?.toString();
     if (hoursStr != null && hoursStr.isNotEmpty) {
       try {
-        List<String> parts = hoursStr.split(RegExp(r'\s*-\s*|to', caseSensitive: false));
+        List<String> parts =
+            hoursStr.split(RegExp(r'\s*-\s*|to', caseSensitive: false));
         if (parts.length >= 2) {
           _startHour = _convertTimeStringToHour(parts[0]);
           _endHour = _convertTimeStringToHour(parts[1]);
@@ -729,8 +878,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     if (totalDuration == 0) return false;
 
     DateTime proposedEnd = proposedStart.add(Duration(minutes: totalDuration));
-    DateTime shopClosingTime = DateTime(proposedStart.year, proposedStart.month, proposedStart.day, _endHour, 0);
-    DateTime shopOpeningTime = DateTime(proposedStart.year, proposedStart.month, proposedStart.day, _startHour, 0);
+    DateTime shopClosingTime = DateTime(proposedStart.year, proposedStart.month,
+        proposedStart.day, _endHour, 0);
+    DateTime shopOpeningTime = DateTime(proposedStart.year, proposedStart.month,
+        proposedStart.day, _startHour, 0);
 
     if (proposedStart.isBefore(shopOpeningTime)) return false;
     if (proposedEnd.isAfter(shopClosingTime)) return false;
@@ -743,7 +894,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
           ? DateTime.parse(b['end_time']).toLocal()
           : existingStart.add(const Duration(minutes: 30));
 
-      if (proposedStart.isBefore(existingEnd) && proposedEnd.isAfter(existingStart)) {
+      if (proposedStart.isBefore(existingEnd) &&
+          proposedEnd.isAfter(existingStart)) {
         return false;
       }
     }
@@ -752,8 +904,15 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
   Future<void> _fetchServices() async {
     try {
-      final response = await Supabase.instance.client.from('services').select().eq('salon_id', widget.salon['id']);
-      if (mounted) setState(() { _services = List<Map<String, dynamic>>.from(response); _isLoadingServices = false; });
+      final response = await Supabase.instance.client
+          .from('services')
+          .select()
+          .eq('salon_id', widget.salon['id']);
+      if (mounted)
+        setState(() {
+          _services = List<Map<String, dynamic>>.from(response);
+          _isLoadingServices = false;
+        });
     } catch (e) {
       if (mounted) setState(() => _isLoadingServices = false);
     }
@@ -761,8 +920,15 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
   Future<void> _fetchStaff() async {
     try {
-      final response = await Supabase.instance.client.from('staff').select().eq('salon_id', widget.salon['id']);
-      if (mounted) setState(() { _staff = List<Map<String, dynamic>>.from(response); _isLoadingStaff = false; });
+      final response = await Supabase.instance.client
+          .from('staff')
+          .select()
+          .eq('salon_id', widget.salon['id']);
+      if (mounted)
+        setState(() {
+          _staff = List<Map<String, dynamic>>.from(response);
+          _isLoadingStaff = false;
+        });
     } catch (e) {
       if (mounted) setState(() => _isLoadingStaff = false);
     }
@@ -775,11 +941,12 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       _estimatedEndTime = null;
     });
 
-    // Auto-select period based on current time when booking for today
     _autoSelectPeriod();
 
-    final startOfDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-    final endOfDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, 23, 59, 59);
+    final startOfDay =
+        DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    final endOfDay = DateTime(
+        _selectedDate.year, _selectedDate.month, _selectedDate.day, 23, 59, 59);
 
     try {
       final response = await Supabase.instance.client
@@ -792,14 +959,16 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
       if (mounted) {
         final bookings = List<Map<String, dynamic>>.from(response);
-        // Count bookings per 30-min slot key
+
         final Map<String, int> counts = {};
         for (final b in bookings) {
           if (b['booking_date'] == null) continue;
           final slotStart = DateTime.parse(b['booking_date']).toLocal();
-          // Normalize to the nearest 30-min boundary
+
           final key = DateTime(
-            slotStart.year, slotStart.month, slotStart.day,
+            slotStart.year,
+            slotStart.month,
+            slotStart.day,
             slotStart.hour,
             slotStart.minute < 30 ? 0 : 30,
           ).toIso8601String();
@@ -827,11 +996,11 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       return;
     }
     if (now.hour >= 16) {
-      setState(() => _selectedPeriod = 2); // Evening
+      setState(() => _selectedPeriod = 2);
     } else if (now.hour >= 12) {
-      setState(() => _selectedPeriod = 1); // Afternoon
+      setState(() => _selectedPeriod = 1);
     } else {
-      setState(() => _selectedPeriod = 0); // Morning
+      setState(() => _selectedPeriod = 0);
     }
   }
 
@@ -844,7 +1013,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(primary: primaryTeal, onPrimary: Colors.white, onSurface: textDark),
+            colorScheme: ColorScheme.light(
+                primary: primaryTeal,
+                onPrimary: Colors.white,
+                onSurface: textDark),
           ),
           child: child!,
         );
@@ -858,21 +1030,14 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
     debugPrint("Payment Successful: ${response.paymentId}");
-    // Route through server-side Edge Function that verifies the
-    // payment with Razorpay before creating the booking record.
+
     _verifyPaymentAndBook(response.paymentId ?? '');
   }
 
-  /// Calls the `verify-razorpay-and-book` Edge Function.
-  /// The Edge Function: (1) hits the Razorpay API to confirm the charge,
-  /// (2) calls create_booking_safe RPC which checks for slot conflicts and
-  ///    uses the idempotency key to prevent duplicate records.
   Future<void> _verifyPaymentAndBook(String paymentId) async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null || !mounted) return;
 
-    // Build a deterministic idempotency key: same user + salon + slot
-    // will always produce the same key, making retries safe.
     final idempotencyKey =
         '${user.id}_${widget.salon['id']}_${_selectedSlot!.toUtc().toIso8601String()}';
 
@@ -883,8 +1048,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       serviceNames.add(service['name'] as String);
     }
     String finalServiceName = serviceNames.join(', ');
-    if (_appliedCouponCode != null) finalServiceName += ' [Code: $_appliedCouponCode]';
-    if (_selectedStaff != null) finalServiceName += ' (with ${_selectedStaff!["name"]})';
+    if (_appliedCouponCode != null)
+      finalServiceName += ' [Code: $_appliedCouponCode]';
+    if (_selectedStaff != null)
+      finalServiceName += ' (with ${_selectedStaff!["name"]})';
 
     final double effectiveDiscount =
         _appliedDiscount > totalPrice ? totalPrice : _appliedDiscount;
@@ -896,15 +1063,15 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       final res = await Supabase.instance.client.functions.invoke(
         'verify-razorpay-and-book',
         body: {
-          'payment_id':       paymentId,
-          'idempotency_key':  idempotencyKey,
-          'user_id':          user.id,
-          'salon_id':         widget.salon['id'],
-          'service_name':     finalServiceName,
-          'price':            finalPrice,
-          'booking_date':     _selectedSlot!.toUtc().toIso8601String(),
-          'end_time':         _estimatedEndTime!.toUtc().toIso8601String(),
-          'staff_id':         _selectedStaff?['id'],
+          'payment_id': paymentId,
+          'idempotency_key': idempotencyKey,
+          'user_id': user.id,
+          'salon_id': widget.salon['id'],
+          'service_name': finalServiceName,
+          'price': finalPrice,
+          'booking_date': _selectedSlot!.toUtc().toIso8601String(),
+          'end_time': _estimatedEndTime!.toUtc().toIso8601String(),
+          'staff_id': _selectedStaff?['id'],
         },
       );
 
@@ -944,7 +1111,9 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       if (mounted) {
         setState(() => _isProcessingPayment = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error confirming payment: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Error confirming payment: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -953,32 +1122,31 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   void _handlePaymentError(PaymentFailureResponse response) {
     setState(() => _isProcessingPayment = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Payment Failed: ${response.message}"), backgroundColor: Colors.red),
+      SnackBar(
+          content: Text("Payment Failed: ${response.message}"),
+          backgroundColor: Colors.red),
     );
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("External Wallet Selected: ${response.walletName}")),
+      SnackBar(
+          content: Text("External Wallet Selected: ${response.walletName}")),
     );
   }
 
   void _processCheckout(double finalAmount) {
     if (_selectedServices.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please select a service")));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please select a service")));
       return;
     }
     if (_selectedSlot == null || _estimatedEndTime == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please select an available time slot")));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text("Please select an available time slot")));
       return;
     }
 
-    // BYPASS RAZORPAY ONLINE PAYMENT AS REQUESTED
-    // _initiateRazorpay(finalAmount);
-    
-    // Instead of opening Razorpay, directly finalize booking as if paid.
-    // NOTE: You still need to run the SQL fix provided previously 
-    // so the database accepts the staff_id properly!
     setState(() => _isProcessingPayment = true);
     _finalizeBookingInSupabase(paymentStatus: 'paid');
   }
@@ -986,7 +1154,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
   Future<void> _initiateRazorpay(double finalAmount) async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please login to book")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Please login to book")));
       return;
     }
 
@@ -1010,31 +1179,28 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       _razorpay.open(options);
     } catch (e) {
       setState(() => _isProcessingPayment = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error initiating payment: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error initiating payment: $e")));
     }
   }
 
   void _bookWithoutPayment() {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please login to book')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Please login to book')));
       return;
     }
     setState(() => _isProcessingPayment = true);
-    // Pay-at-salon path uses the RPC directly (no Razorpay verification needed).
+
     _finalizeBookingInSupabase(paymentStatus: 'pending');
   }
 
-  /// Pay-at-salon booking path.
-  /// Uses the `create_booking_safe` Postgres RPC which:
-  ///   1. Checks for slot conflicts atomically
-  ///   2. Inserts with an idempotency key (safe to retry on network failure)
-  Future<void> _finalizeBookingInSupabase({String paymentStatus = 'pending'}) async {
+  Future<void> _finalizeBookingInSupabase(
+      {String paymentStatus = 'pending'}) async {
     final user = Supabase.instance.client.auth.currentUser;
     if (!mounted || user == null) return;
 
-    // Deterministic idempotency key — same user+salon+slot always maps to
-    // the same key, so a retry after a crash won't create a second booking.
     final idempotencyKey =
         '${user.id}_${widget.salon['id']}_${_selectedSlot!.toUtc().toIso8601String()}';
 
@@ -1045,8 +1211,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       serviceNames.add(service['name'] as String);
     }
     String finalServiceName = serviceNames.join(', ');
-    if (_appliedCouponCode != null) finalServiceName += ' [Code: $_appliedCouponCode]';
-    if (_selectedStaff != null) finalServiceName += ' (with ${_selectedStaff!["name"]})';
+    if (_appliedCouponCode != null)
+      finalServiceName += ' [Code: $_appliedCouponCode]';
+    if (_selectedStaff != null)
+      finalServiceName += ' (with ${_selectedStaff!["name"]})';
 
     final double effectiveDiscount =
         _appliedDiscount > totalPrice ? totalPrice : _appliedDiscount;
@@ -1055,20 +1223,19 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     if (finalPrice < 0) finalPrice = 0;
 
     try {
-      // ── Call the conflict-safe RPC ─────────────────────────────
       final result = await Supabase.instance.client.rpc(
         'create_booking_safe',
         params: {
           'p_idempotency_key': idempotencyKey,
-          'p_user_id':         user.id,
-          'p_salon_id':        widget.salon['id'],
-          'p_service_name':    finalServiceName,
-          'p_price':           finalPrice,
-          'p_booking_date':    _selectedSlot!.toUtc().toIso8601String(),
-          'p_end_time':        _estimatedEndTime!.toUtc().toIso8601String(),
-          'p_payment_id':      null,
-          'p_payment_status':  paymentStatus,
-          'p_staff_id':        _selectedStaff?['id'],
+          'p_user_id': user.id,
+          'p_salon_id': widget.salon['id'],
+          'p_service_name': finalServiceName,
+          'p_price': finalPrice,
+          'p_booking_date': _selectedSlot!.toUtc().toIso8601String(),
+          'p_end_time': _estimatedEndTime!.toUtc().toIso8601String(),
+          'p_payment_id': null,
+          'p_payment_status': paymentStatus,
+          'p_staff_id': _selectedStaff?['id'],
         },
       );
 
@@ -1108,7 +1275,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         ),
       );
       if (isConflict) {
-        // Refresh slot availability so the UI reflects the conflict
         _fetchTakenSlots();
       }
     } catch (e) {
@@ -1121,10 +1287,9 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     }
   }
 
-  /// Shared notification helper used by both booking paths.
   Future<void> _sendBookingNotification({
     required int bookingId,
-    required dynamic userId,          // Supabase User object
+    required dynamic userId,
     required String finalServiceName,
     required String paymentStatus,
   }) async {
@@ -1132,18 +1297,20 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       final ownerId = widget.salon['owner_id'];
       if (ownerId == null) return;
 
-      final paymentText = paymentStatus == 'paid' ? 'Paid booking' : 'Pay-at-salon booking';
-      final titleText   = paymentStatus == 'paid' ? 'New Paid Booking' : 'New Pending Booking';
+      final paymentText =
+          paymentStatus == 'paid' ? 'Paid booking' : 'Pay-at-salon booking';
+      final titleText =
+          paymentStatus == 'paid' ? 'New Paid Booking' : 'New Pending Booking';
 
       await Supabase.instance.client.from('inbox_messages').insert({
-        'user_id':   ownerId,
-        'salon_id':  widget.salon['id'],
+        'user_id': ownerId,
+        'salon_id': widget.salon['id'],
         'booking_id': bookingId,
-        'title':     titleText,
-        'message':   '$paymentText: $finalServiceName on '
-                     '${DateFormat('MMM d, h:mm a').format(_selectedSlot!)}',
-        'type':     'booking_new',
-        'is_read':   false,
+        'title': titleText,
+        'message': '$paymentText: $finalServiceName on '
+            '${DateFormat('MMM d, h:mm a').format(_selectedSlot!)}',
+        'type': 'booking_new',
+        'is_read': false,
       });
 
       final profileRes = await Supabase.instance.client
@@ -1151,13 +1318,15 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
           .select('full_name')
           .eq('id', userId.id)
           .maybeSingle();
-      final customerName = profileRes?['full_name'] ?? userId.email ?? 'A customer';
+      final customerName =
+          profileRes?['full_name'] ?? userId.email ?? 'A customer';
 
-      await Supabase.instance.client.functions.invoke('send-push-notification', body: {
-        'user_id':    ownerId,
-        'title':      titleText,
-        'body':       'New booking for $finalServiceName from $customerName',
-        'type':       'booking_new',
+      await Supabase.instance.client.functions
+          .invoke('send-push-notification', body: {
+        'user_id': ownerId,
+        'title': titleText,
+        'body': 'New booking for $finalServiceName from $customerName',
+        'type': 'booking_new',
         'booking_id': bookingId,
       });
     } catch (e) {
@@ -1173,7 +1342,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     }
 
     double platformFee = subtotal > 0 ? 5.0 : 0.0;
-    double effectiveDiscount = _appliedDiscount > subtotal ? subtotal : _appliedDiscount;
+    double effectiveDiscount =
+        _appliedDiscount > subtotal ? subtotal : _appliedDiscount;
     double grandTotal = (subtotal - effectiveDiscount) + platformFee;
     if (grandTotal < 0) grandTotal = 0;
 
@@ -1187,10 +1357,11 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         children: [
           const SizedBox(height: 12),
           Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))
-          ),
-
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2))),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -1198,45 +1369,78 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
-                  // --- 1. SERVICES SECTION ---
                   _buildSectionCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("1. Select Services", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+                        Text("1. Select Services",
+                            style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: textDark)),
                         const SizedBox(height: 12),
-
                         if (_isUnisex) ...[
                           Container(
-                            decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(14)),
+                            decoration: BoxDecoration(
+                                color: Colors.grey[100],
+                                borderRadius: BorderRadius.circular(14)),
                             padding: const EdgeInsets.all(4),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: GestureDetector(
-                                    onTap: () => setState(() { _unisexCategory = 'men'; _selectedServices.clear(); _totalDurationMinutes = 0; _selectedSlot = null; }),
+                                    onTap: () => setState(() {
+                                      _unisexCategory = 'men';
+                                      _selectedServices.clear();
+                                      _totalDurationMinutes = 0;
+                                      _selectedSlot = null;
+                                    }),
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: _unisexCategory == 'men' ? textDark : Colors.transparent,
+                                        color: _unisexCategory == 'men'
+                                            ? textDark
+                                            : Colors.transparent,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: Text('Men', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: _unisexCategory == 'men' ? Colors.white : textGray)),
+                                      child: Text('Men',
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.poppins(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: _unisexCategory == 'men'
+                                                  ? Colors.white
+                                                  : textGray)),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: GestureDetector(
-                                    onTap: () => setState(() { _unisexCategory = 'women'; _selectedServices.clear(); _totalDurationMinutes = 0; _selectedSlot = null; }),
+                                    onTap: () => setState(() {
+                                      _unisexCategory = 'women';
+                                      _selectedServices.clear();
+                                      _totalDurationMinutes = 0;
+                                      _selectedSlot = null;
+                                    }),
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: _unisexCategory == 'women' ? const Color(0xFFD63384) : Colors.transparent,
+                                        color: _unisexCategory == 'women'
+                                            ? const Color(0xFFD63384)
+                                            : Colors.transparent,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: Text('Women', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: _unisexCategory == 'women' ? Colors.white : textGray)),
+                                      child: Text('Women',
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.poppins(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: _unisexCategory == 'women'
+                                                  ? Colors.white
+                                                  : textGray)),
                                     ),
                                   ),
                                 ),
@@ -1245,80 +1449,136 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                           ),
                           const SizedBox(height: 12),
                         ],
-
                         _isLoadingServices
-                            ? Center(child: CircularProgressIndicator(color: primaryTeal))
+                            ? Center(
+                                child: CircularProgressIndicator(
+                                    color: primaryTeal))
                             : _services.isEmpty
-                            ? Center(child: Text("No services available", style: TextStyle(color: textGray)))
-                            : ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _filteredServices().length,
-                          separatorBuilder: (c, i) => const Divider(height: 24),
-                          itemBuilder: (context, index) {
-                            final service = _filteredServices()[index];
-                            final isSelected = _selectedServices.contains(service);
-                            final duration = (service['duration_minutes'] as num?)?.toInt() ?? 30;
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(Icons.content_cut, color: primaryTeal, size: 16),
-                                    const SizedBox(height: 4),
-                                    Text(service['name'], style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: textDark)),
-                                    Row(
-                                      children: [
-                                        Text("₹${service['price']} • ", style: GoogleFonts.poppins(fontWeight: FontWeight.w500, color: textGray, fontSize: 13)),
-                                        Icon(Icons.timer_outlined, size: 14, color: textGray),
-                                        const SizedBox(width: 2),
-                                        Text("$duration mins", style: GoogleFonts.poppins(color: textGray, fontSize: 12)),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                GestureDetector(
-                                  onTap: () => _toggleService(service),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color: isSelected ? primaryTeal.withOpacity(0.1) : Colors.white,
-                                      border: Border.all(color: isSelected ? primaryTeal : Colors.grey[300]!),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(isSelected ? "ADDED" : "ADD", style: GoogleFonts.poppins(color: isSelected ? primaryTeal : textDark, fontWeight: FontWeight.bold)),
+                                ? Center(
+                                    child: Text("No services available",
+                                        style: TextStyle(color: textGray)))
+                                : ListView.separated(
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    itemCount: _filteredServices().length,
+                                    separatorBuilder: (c, i) =>
+                                        const Divider(height: 24),
+                                    itemBuilder: (context, index) {
+                                      final service =
+                                          _filteredServices()[index];
+                                      final isSelected =
+                                          _selectedServices.contains(service);
+                                      final duration =
+                                          (service['duration_minutes'] as num?)
+                                                  ?.toInt() ??
+                                              30;
+                                      return Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Icon(Icons.content_cut,
+                                                  color: primaryTeal, size: 16),
+                                              const SizedBox(height: 4),
+                                              Text(service['name'],
+                                                  style: GoogleFonts.poppins(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontSize: 14,
+                                                      color: textDark)),
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                      "₹${service['price']} • ",
+                                                      style:
+                                                          GoogleFonts.poppins(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w500,
+                                                              color: textGray,
+                                                              fontSize: 13)),
+                                                  Icon(Icons.timer_outlined,
+                                                      size: 14,
+                                                      color: textGray),
+                                                  const SizedBox(width: 2),
+                                                  Text("$duration mins",
+                                                      style:
+                                                          GoogleFonts.poppins(
+                                                              color: textGray,
+                                                              fontSize: 12)),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          GestureDetector(
+                                            onTap: () =>
+                                                _toggleService(service),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 20,
+                                                      vertical: 8),
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? primaryTeal
+                                                        .withOpacity(0.1)
+                                                    : Colors.white,
+                                                border: Border.all(
+                                                    color: isSelected
+                                                        ? primaryTeal
+                                                        : Colors.grey[300]!),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                  isSelected ? "ADDED" : "ADD",
+                                                  style: GoogleFonts.poppins(
+                                                      color: isSelected
+                                                          ? primaryTeal
+                                                          : textDark,
+                                                      fontWeight:
+                                                          FontWeight.bold)),
+                                            ),
+                                          )
+                                        ],
+                                      );
+                                    },
                                   ),
-                                )
-                              ],
-                            );
-                          },
-                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // --- 2. STAFF MEMBER SECTION (only if multiple staff) ---
                   if (!_isLoadingStaff && _staff.length > 1)
                     _buildSectionCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("2. Select Staff", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+                          Text("2. Select Staff",
+                              style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: textDark)),
                           const SizedBox(height: 12),
-                          // Any Available option
                           GestureDetector(
                             onTap: () => setState(() => _selectedStaff = null),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
                               margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12),
                               decoration: BoxDecoration(
-                                color: _selectedStaff == null ? primaryTeal.withOpacity(0.08) : Colors.white,
+                                color: _selectedStaff == null
+                                    ? primaryTeal.withOpacity(0.08)
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: _selectedStaff == null ? primaryTeal : Colors.grey[200]!,
+                                  color: _selectedStaff == null
+                                      ? primaryTeal
+                                      : Colors.grey[200]!,
                                   width: _selectedStaff == null ? 1.5 : 1,
                                 ),
                               ),
@@ -1326,39 +1586,53 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                 children: [
                                   CircleAvatar(
                                     radius: 20,
-                                    backgroundColor: primaryTeal.withOpacity(0.1),
-                                    child: Icon(Icons.shuffle_rounded, color: primaryTeal, size: 18),
+                                    backgroundColor:
+                                        primaryTeal.withOpacity(0.1),
+                                    child: Icon(Icons.shuffle_rounded,
+                                        color: primaryTeal, size: 18),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text("Any Available", style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: textDark)),
-                                        Text("Let us assign the best available", style: GoogleFonts.poppins(fontSize: 12, color: textGray)),
+                                        Text("Any Available",
+                                            style: GoogleFonts.poppins(
+                                                fontWeight: FontWeight.w600,
+                                                color: textDark)),
+                                        Text("Let us assign the best available",
+                                            style: GoogleFonts.poppins(
+                                                fontSize: 12, color: textGray)),
                                       ],
                                     ),
                                   ),
                                   if (_selectedStaff == null)
-                                    Icon(Icons.check_circle_rounded, color: primaryTeal, size: 20),
+                                    Icon(Icons.check_circle_rounded,
+                                        color: primaryTeal, size: 20),
                                 ],
                               ),
                             ),
                           ),
-                          // Individual staff members
                           ..._staff.map((member) {
                             final isSelected = _selectedStaff == member;
                             return GestureDetector(
-                              onTap: () => setState(() => _selectedStaff = member),
+                              onTap: () =>
+                                  setState(() => _selectedStaff = member),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
                                 margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 12),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? primaryTeal.withOpacity(0.08) : Colors.white,
+                                  color: isSelected
+                                      ? primaryTeal.withOpacity(0.08)
+                                      : Colors.white,
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                    color: isSelected ? primaryTeal : Colors.grey[200]!,
+                                    color: isSelected
+                                        ? primaryTeal
+                                        : Colors.grey[200]!,
                                     width: isSelected ? 1.5 : 1,
                                   ),
                                 ),
@@ -1366,28 +1640,44 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                   children: [
                                     CircleAvatar(
                                       radius: 20,
-                                      backgroundColor: primaryTeal.withOpacity(0.12),
-                                      backgroundImage: member['photo_url'] != null ? NetworkImage(member['photo_url']) : null,
+                                      backgroundColor:
+                                          primaryTeal.withOpacity(0.12),
+                                      backgroundImage: member['photo_url'] !=
+                                              null
+                                          ? NetworkImage(member['photo_url'])
+                                          : null,
                                       child: member['photo_url'] == null
                                           ? Text(
-                                              (member['name'] as String? ?? 'S')[0].toUpperCase(),
-                                              style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold),
+                                              (member['name'] as String? ??
+                                                      'S')[0]
+                                                  .toUpperCase(),
+                                              style: TextStyle(
+                                                  color: primaryTeal,
+                                                  fontWeight: FontWeight.bold),
                                             )
                                           : null,
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Text(member['name'] ?? 'Staff', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: textDark)),
+                                          Text(member['name'] ?? 'Staff',
+                                              style: GoogleFonts.poppins(
+                                                  fontWeight: FontWeight.w600,
+                                                  color: textDark)),
                                           if (member['specialization'] != null)
-                                            Text(member['specialization'], style: GoogleFonts.poppins(fontSize: 12, color: textGray)),
+                                            Text(member['specialization'],
+                                                style: GoogleFonts.poppins(
+                                                    fontSize: 12,
+                                                    color: textGray)),
                                         ],
                                       ),
                                     ),
                                     if (isSelected)
-                                      Icon(Icons.check_circle_rounded, color: primaryTeal, size: 20),
+                                      Icon(Icons.check_circle_rounded,
+                                          color: primaryTeal, size: 20),
                                   ],
                                 ),
                               ),
@@ -1396,11 +1686,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                         ],
                       ),
                     ),
-
                   if (!_isLoadingStaff && _staff.length > 1)
                     const SizedBox(height: 16),
-
-                  // --- 3. DATE & TIME GRID SECTION ---
                   _buildSectionCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1408,54 +1695,75 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text("${!_isLoadingStaff && _staff.length > 1 ? '3' : '2'}. Date & Time", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+                            Text(
+                                "${!_isLoadingStaff && _staff.length > 1 ? '3' : '2'}. Date & Time",
+                                style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: textDark)),
                             TextButton.icon(
                               onPressed: _pickDate,
-                              icon: Icon(Icons.calendar_today, size: 14, color: primaryTeal),
-                              label: Text(DateFormat('EEE, MMM d').format(_selectedDate),
-                                  style: GoogleFonts.poppins(color: primaryTeal, fontWeight: FontWeight.w600)),
+                              icon: Icon(Icons.calendar_today,
+                                  size: 14, color: primaryTeal),
+                              label: Text(
+                                  DateFormat('EEE, MMM d')
+                                      .format(_selectedDate),
+                                  style: GoogleFonts.poppins(
+                                      color: primaryTeal,
+                                      fontWeight: FontWeight.w600)),
                             )
                           ],
                         ),
-
                         if (_totalDurationMinutes > 0)
                           Container(
                             padding: const EdgeInsets.all(12),
                             margin: const EdgeInsets.only(bottom: 12, top: 4),
-                            decoration: BoxDecoration(color: primaryTeal.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(
+                                color: primaryTeal.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12)),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Row(
                                   children: [
-                                    Icon(Icons.timer, color: primaryTeal, size: 18),
+                                    Icon(Icons.timer,
+                                        color: primaryTeal, size: 18),
                                     const SizedBox(width: 8),
-                                    Text("Time Required:", style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.w600)),
+                                    Text("Time Required:",
+                                        style: GoogleFonts.poppins(
+                                            color: textDark,
+                                            fontWeight: FontWeight.w600)),
                                   ],
                                 ),
-                                Text("$_totalDurationMinutes mins", style: GoogleFonts.poppins(color: primaryTeal, fontWeight: FontWeight.bold)),
+                                Text("$_totalDurationMinutes mins",
+                                    style: GoogleFonts.poppins(
+                                        color: primaryTeal,
+                                        fontWeight: FontWeight.bold)),
                               ],
                             ),
                           ),
-
                         _isLoadingSlots
                             ? const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 32),
-                                child: Center(child: CircularProgressIndicator()),
+                                child:
+                                    Center(child: CircularProgressIndicator()),
                               )
                             : _buildPeriodSmartGrid(),
-
                         if (_selectedSlot != null && _estimatedEndTime != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 14.0),
                             child: Row(
                               children: [
-                                Icon(Icons.check_circle, color: primaryTeal, size: 16),
+                                Icon(Icons.check_circle,
+                                    color: primaryTeal, size: 16),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     "Your appointment will finish at ${DateFormat('h:mm a').format(_estimatedEndTime!)}",
-                                    style: GoogleFonts.poppins(fontSize: 13, color: primaryTeal, fontWeight: FontWeight.w600),
+                                    style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        color: primaryTeal,
+                                        fontWeight: FontWeight.w600),
                                   ),
                                 ),
                               ],
@@ -1465,8 +1773,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // --- 4. OFFERS & COUPONS ---
                   if (_isOfferValid(widget.salon)) ...[
                     _buildSectionCard(
                       child: Column(
@@ -1474,14 +1780,17 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.local_offer_outlined, color: primaryTeal, size: 20),
+                              Icon(Icons.local_offer_outlined,
+                                  color: primaryTeal, size: 20),
                               const SizedBox(width: 8),
                               Text("Offers & Coupons",
-                                  style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+                                  style: GoogleFonts.poppins(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: textDark)),
                             ],
                           ),
                           const SizedBox(height: 12),
-
                           if (_appliedCouponCode == null)
                             Container(
                               width: double.infinity,
@@ -1489,28 +1798,38 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                               decoration: BoxDecoration(
                                 color: accentOrange.withOpacity(0.08),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: accentOrange.withOpacity(0.2)),
+                                border: Border.all(
+                                    color: accentOrange.withOpacity(0.2)),
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           "${widget.salon['offer_name'] ?? 'Special Offer'} (${(widget.salon['offer_percentage'] ?? 0)}% OFF)",
-                                          style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark, fontSize: 14),
+                                          style: GoogleFonts.poppins(
+                                              fontWeight: FontWeight.bold,
+                                              color: textDark,
+                                              fontSize: 14),
                                         ),
-                                        if (widget.salon['offer_description'] != null)
+                                        if (widget.salon['offer_description'] !=
+                                            null)
                                           Text(
                                             widget.salon['offer_description'],
-                                            style: GoogleFonts.poppins(fontSize: 11, color: textGray),
+                                            style: GoogleFonts.poppins(
+                                                fontSize: 11, color: textGray),
                                           ),
                                         const SizedBox(height: 4),
                                         Text(
                                           "Code: ${widget.salon['offer_coupon_code']}",
-                                          style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: primaryTeal),
+                                          style: GoogleFonts.poppins(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: primaryTeal),
                                         ),
                                       ],
                                     ),
@@ -1519,19 +1838,35 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                   SizedBox(
                                     height: 36,
                                     child: ElevatedButton(
-                                      onPressed: _isApplyingCoupon ? null : () {
-                                        _couponCtrl.text = widget.salon['offer_coupon_code'] ?? '';
-                                        _applyCouponCode();
-                                      },
+                                      onPressed: _isApplyingCoupon
+                                          ? null
+                                          : () {
+                                              _couponCtrl.text = widget.salon[
+                                                      'offer_coupon_code'] ??
+                                                  '';
+                                              _applyCouponCode();
+                                            },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: primaryTeal,
-                                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(8)),
                                         elevation: 0,
                                       ),
                                       child: _isApplyingCoupon
-                                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                                          : Text("APPLY", style: GoogleFonts.poppins(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                  color: Colors.white,
+                                                  strokeWidth: 2))
+                                          : Text("APPLY",
+                                              style: GoogleFonts.poppins(
+                                                  color: Colors.white,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold)),
                                     ),
                                   ),
                                 ],
@@ -1543,27 +1878,34 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                               decoration: BoxDecoration(
                                 color: Colors.green.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.green.withOpacity(0.3)),
+                                border: Border.all(
+                                    color: Colors.green.withOpacity(0.3)),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.check_circle, color: Colors.green),
+                                  const Icon(Icons.check_circle,
+                                      color: Colors.green),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text("'$_appliedCouponCode' applied",
-                                            style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Colors.green.shade700)),
+                                            style: GoogleFonts.poppins(
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.green.shade700)),
                                         Text(
                                             "${widget.salon['offer_name'] ?? 'Discount'} active!",
-                                            style: GoogleFonts.poppins(fontSize: 12, color: Colors.green.shade700)
-                                        ),
+                                            style: GoogleFonts.poppins(
+                                                fontSize: 12,
+                                                color: Colors.green.shade700)),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.close, color: Colors.red, size: 20),
+                                    icon: const Icon(Icons.close,
+                                        color: Colors.red, size: 20),
                                     onPressed: () {
                                       setState(() {
                                         _appliedCouponCode = null;
@@ -1580,25 +1922,30 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                     ),
                     const SizedBox(height: 16),
                   ],
-
-                  // --- 5. BILL SUMMARY ---
                   if (subtotal > 0)
                     _buildSectionCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Bill Details", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+                          Text("Bill Details",
+                              style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: textDark)),
                           const SizedBox(height: 12),
-
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("Service Total", style: GoogleFonts.poppins(color: textGray, fontSize: 14)),
-                              Text("₹${subtotal.toStringAsFixed(2)}", style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.w500))
+                              Text("Service Total",
+                                  style: GoogleFonts.poppins(
+                                      color: textGray, fontSize: 14)),
+                              Text("₹${subtotal.toStringAsFixed(2)}",
+                                  style: GoogleFonts.poppins(
+                                      color: textDark,
+                                      fontWeight: FontWeight.w500))
                             ],
                           ),
                           const SizedBox(height: 8),
-
                           if (effectiveDiscount > 0) ...[
                             Container(
                               padding: const EdgeInsets.all(10),
@@ -1606,21 +1953,29 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                               decoration: BoxDecoration(
                                 color: Colors.green.withOpacity(0.05),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.green.withOpacity(0.1)),
+                                border: Border.all(
+                                    color: Colors.green.withOpacity(0.1)),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Text(
                                             "${widget.salon['offer_name'] ?? 'Discount'} (${_offerPercentage.toStringAsFixed(0)}%)",
-                                            style: GoogleFonts.poppins(color: Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 13)
-                                        ),
+                                            style: GoogleFonts.poppins(
+                                                color: Colors.green.shade700,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13)),
                                       ),
-                                      Text("-₹${effectiveDiscount.toStringAsFixed(2)}", style: GoogleFonts.poppins(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                                      Text(
+                                          "-₹${effectiveDiscount.toStringAsFixed(2)}",
+                                          style: GoogleFonts.poppins(
+                                              color: Colors.green.shade700,
+                                              fontWeight: FontWeight.bold)),
                                     ],
                                   ),
                                   if (widget.salon['offer_description'] != null)
@@ -1628,7 +1983,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                       padding: const EdgeInsets.only(top: 4.0),
                                       child: Text(
                                         widget.salon['offer_description'],
-                                        style: GoogleFonts.poppins(fontSize: 11, color: Colors.green.shade600, fontStyle: FontStyle.italic),
+                                        style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            color: Colors.green.shade600,
+                                            fontStyle: FontStyle.italic),
                                       ),
                                     ),
                                 ],
@@ -1636,46 +1994,54 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                             ),
                             const SizedBox(height: 8),
                           ],
-
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("Platform Fee", style: GoogleFonts.poppins(color: textGray, fontSize: 14)),
-                              Text("+₹${platformFee.toStringAsFixed(2)}", style: GoogleFonts.poppins(color: textDark, fontWeight: FontWeight.w500))
+                              Text("Platform Fee",
+                                  style: GoogleFonts.poppins(
+                                      color: textGray, fontSize: 14)),
+                              Text("+₹${platformFee.toStringAsFixed(2)}",
+                                  style: GoogleFonts.poppins(
+                                      color: textDark,
+                                      fontWeight: FontWeight.w500))
                             ],
                           ),
-
                           const Divider(height: 24, thickness: 1),
-
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("To Pay", style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: textDark)),
-                              Text("₹${grandTotal.toStringAsFixed(2)}", style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18, color: primaryTeal)),
+                              Text("To Pay",
+                                  style: GoogleFonts.poppins(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: textDark)),
+                              Text("₹${grandTotal.toStringAsFixed(2)}",
+                                  style: GoogleFonts.poppins(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: primaryTeal)),
                             ],
                           ),
                         ],
                       ),
                     ),
-
-                  // --- 6. PAYMENT OPTIONS ---
-                  Text("Payment Options", style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+                  Text("Payment Options",
+                      style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textDark)),
                   const SizedBox(height: 12),
-
                   _buildPaymentTile(
                     id: 'razorpay',
                     title: 'Pay Online (Bypassed)',
                     icon: Icons.credit_card,
                     isPreferred: true,
                   ),
-
                   const SizedBox(height: 100),
                 ],
               ),
             ),
           ),
-
-          // --- 6. APP THEMED BOTTOM BAR ---
           _buildBottomPayBar(grandTotal),
         ],
       ),
@@ -1690,16 +2056,16 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4)),
         ],
       ),
       child: child,
     );
   }
 
-  // ── Period Smart Grid ──────────────────────────────────────────────────────
-
-  /// Generates all 30-min slots for a given hour range [startH, endH)
   List<DateTime> _periodSlots(int startH, int endH) {
     final List<DateTime> slots = [];
     DateTime cur = DateTime(
@@ -1713,8 +2079,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     return slots;
   }
 
-  /// Returns the max capacity for the given slot.
-  /// Defaults to 1 when no staff is selected; uses staff count otherwise.
   int _maxCapacity() {
     if (_selectedStaff != null) return 1;
     return _staff.isEmpty ? 1 : _staff.length;
@@ -1725,9 +2089,9 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     const Color amberText = Color(0xFFB45309);
 
     final periods = [
-      {'label': 'Morning',   'icon': '🌅', 'start': 9,  'end': 12},
+      {'label': 'Morning', 'icon': '🌅', 'start': 9, 'end': 12},
       {'label': 'Afternoon', 'icon': '☀️', 'start': 12, 'end': 16},
-      {'label': 'Evening',   'icon': '🌆', 'start': 16, 'end': 20},
+      {'label': 'Evening', 'icon': '🌆', 'start': 16, 'end': 20},
     ];
 
     final currentPeriod = periods[_selectedPeriod];
@@ -1736,11 +2100,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       currentPeriod['end'] as int,
     );
 
-    // Filter slots that fall within the salon's opening hours
-    final openingStart = DateTime(
-        _selectedDate.year, _selectedDate.month, _selectedDate.day, _startHour, 0);
-    final openingEnd = DateTime(
-        _selectedDate.year, _selectedDate.month, _selectedDate.day, _endHour, 0);
+    final openingStart = DateTime(_selectedDate.year, _selectedDate.month,
+        _selectedDate.day, _startHour, 0);
+    final openingEnd = DateTime(_selectedDate.year, _selectedDate.month,
+        _selectedDate.day, _endHour, 0);
 
     final filteredSlots = slots.where((s) {
       return !s.isBefore(openingStart) && s.isBefore(openingEnd);
@@ -1752,7 +2115,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        // ── Period pill tabs ────────────────────────────────────────────
         Row(
           children: List.generate(periods.length, (i) {
             final isActive = _selectedPeriod == i;
@@ -1788,8 +2150,6 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
           }),
         ),
         const SizedBox(height: 14),
-
-        // ── Slot grid ───────────────────────────────────────────────────
         if (_totalDurationMinutes == 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1820,18 +2180,22 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
             itemBuilder: (context, index) {
               final slot = filteredSlots[index];
               final key = DateTime(
-                slot.year, slot.month, slot.day, slot.hour, slot.minute,
+                slot.year,
+                slot.month,
+                slot.day,
+                slot.hour,
+                slot.minute,
               ).toIso8601String();
               final count = _slotBookingCounts[key] ?? 0;
               final isFullyBooked = count >= maxCap;
-              final isBusy = !isFullyBooked && count == maxCap - 1 && maxCap > 1;
+              final isBusy =
+                  !isFullyBooked && count == maxCap - 1 && maxCap > 1;
               final isPast = slot.isBefore(DateTime.now());
               final cantBook = isPast ||
                   isFullyBooked ||
                   !_canBookAt(slot, _totalDurationMinutes);
               final isSelected = _selectedSlot == slot;
 
-              // Determine visual state
               Color bgColor;
               Color borderColor;
               Color timeColor;
@@ -1878,21 +2242,20 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                               _estimatedEndTime = null;
                             } else {
                               _selectedSlot = slot;
-                              _estimatedEndTime = slot
-                                  .add(Duration(minutes: _totalDurationMinutes));
+                              _estimatedEndTime = slot.add(
+                                  Duration(minutes: _totalDurationMinutes));
                             }
                           });
                         },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: bgColor,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected
-                            ? primaryTeal
-                            : borderColor,
+                        color: isSelected ? primaryTeal : borderColor,
                         width: isSelected ? 2 : 1,
                       ),
                       boxShadow: isSelected
@@ -1937,7 +2300,11 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     );
   }
 
-  Widget _buildPaymentTile({required String id, required String title, required IconData icon, bool isPreferred = false}) {
+  Widget _buildPaymentTile(
+      {required String id,
+      required String title,
+      required IconData icon,
+      bool isPreferred = false}) {
     final isSelected = _selectedPaymentMethod == id;
     return GestureDetector(
       onTap: () => setState(() => _selectedPaymentMethod = id),
@@ -1947,23 +2314,43 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: isSelected ? Border.all(color: primaryTeal, width: 1.5) : Border.all(color: Colors.transparent),
+          border: isSelected
+              ? Border.all(color: primaryTeal, width: 1.5)
+              : Border.all(color: Colors.transparent),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4)),
+            BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4)),
           ],
         ),
         child: Row(
           children: [
             Icon(icon, color: textDark, size: 28),
             const SizedBox(width: 16),
-            Expanded(child: Text(title, style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500, color: textDark))),
+            Expanded(
+                child: Text(title,
+                    style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: textDark))),
             Container(
-              width: 22, height: 22,
+              width: 22,
+              height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: isSelected ? primaryTeal : Colors.grey[300]!, width: 2),
+                border: Border.all(
+                    color: isSelected ? primaryTeal : Colors.grey[300]!,
+                    width: 2),
               ),
-              child: isSelected ? Center(child: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: primaryTeal))) : null,
+              child: isSelected
+                  ? Center(
+                      child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                              shape: BoxShape.circle, color: primaryTeal)))
+                  : null,
             )
           ],
         ),
@@ -1973,14 +2360,21 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
   Widget _buildBottomPayBar(double total) {
     String payMethodText = "PAY USING\n";
-    if (_selectedPaymentMethod == 'razorpay') payMethodText += "Pay Online";
-    else payMethodText += "Cash at Salon";
+    if (_selectedPaymentMethod == 'razorpay')
+      payMethodText += "Pay Online";
+    else
+      payMethodText += "Cash at Salon";
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 20, offset: const Offset(0, -5))],
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 20,
+              offset: const Offset(0, -5))
+        ],
       ),
       child: SafeArea(
         child: Row(
@@ -1994,26 +2388,44 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                   children: [
                     Icon(Icons.payment, size: 14, color: textGray),
                     const SizedBox(width: 4),
-                    Text("PAY USING", style: GoogleFonts.poppins(fontSize: 10, color: textGray, fontWeight: FontWeight.bold)),
+                    Text("PAY USING",
+                        style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: textGray,
+                            fontWeight: FontWeight.bold)),
                     Icon(Icons.arrow_drop_up, size: 16, color: textGray),
                   ],
                 ),
-                Text(payMethodText.split('\n')[1], style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14, color: textDark)),
+                Text(payMethodText.split('\n')[1],
+                    style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: textDark)),
               ],
             ),
             SizedBox(
               width: 160,
               child: ElevatedButton(
-                onPressed: _isProcessingPayment ? null : () => _processCheckout(total),
+                onPressed:
+                    _isProcessingPayment ? null : () => _processCheckout(total),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryTeal,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                   elevation: 0,
                 ),
                 child: _isProcessingPayment
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text("Pay ₹${total.toStringAsFixed(0)}", style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2))
+                    : Text("Pay ₹${total.toStringAsFixed(0)}",
+                        style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16)),
               ),
             )
           ],

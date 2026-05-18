@@ -1,4 +1,3 @@
-// lib/reset_password_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,7 +11,6 @@ class ResetPasswordPage extends StatefulWidget {
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
-  // Colors shared by user
   final Color primaryTeal = const Color(0xFF147D73);
   final Color bgLight = const Color(0xFFF8FAFC);
   final Color textDark = const Color(0xFF1E293B);
@@ -76,7 +74,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -105,8 +104,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     Text(
                       "Your new password must be different from previously used passwords.",
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                          fontSize: 14, color: textGray),
+                      style: GoogleFonts.poppins(fontSize: 14, color: textGray),
                     ),
                     SizedBox(height: size.height * 0.04),
                     _PasswordField(
@@ -136,12 +134,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                               borderRadius: BorderRadius.circular(16)),
                         ),
                         child: _isLoading
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
                             : Text("Update Password",
-                            style: GoogleFonts.poppins(
-                                fontSize: isDesktop ? 20 : 18,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold)),
+                                style: GoogleFonts.poppins(
+                                    fontSize: isDesktop ? 20 : 18,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
@@ -197,7 +196,8 @@ class _PasswordFieldState extends State<_PasswordField> {
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(color: widget.primaryColor, width: 2)),
-        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
       ),
     );
   }

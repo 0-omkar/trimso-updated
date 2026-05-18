@@ -1,4 +1,3 @@
-// lib/owner_home_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,13 +8,12 @@ import 'profile_page.dart';
 import 'opening_hours_editor.dart';
 import 'package:audioplayers/audioplayers.dart';
 
-// ── Color Palette (consistent with BarberDashboardPage) ──────────────────────
 const Color accentOrange = Color(0xFF147D73);
-const Color bgLight      = Color(0xFFF8FAFC);
-const Color textDark     = Color(0xFF1E293B);
-const Color textGray     = Color(0xFF64748B);
-const Color borderLight  = Color(0xFFE2E8F0);
-const Color cardBg       = Colors.white;
+const Color bgLight = Color(0xFFF8FAFC);
+const Color textDark = Color(0xFF1E293B);
+const Color textGray = Color(0xFF64748B);
+const Color borderLight = Color(0xFFE2E8F0);
+const Color cardBg = Colors.white;
 
 class OwnerHomePage extends StatefulWidget {
   const OwnerHomePage({super.key});
@@ -49,7 +47,8 @@ class _OwnerHomePageState extends State<OwnerHomePage> {
           .eq('owner_id', userId)
           .order('created_at');
 
-      final List<Map<String, dynamic>> shops = List<Map<String, dynamic>>.from(response);
+      final List<Map<String, dynamic>> shops =
+          List<Map<String, dynamic>>.from(response);
 
       if (mounted) {
         setState(() {
@@ -77,7 +76,8 @@ class _OwnerHomePageState extends State<OwnerHomePage> {
   Widget build(BuildContext context) {
     if (_isLoadingShops) {
       return const Scaffold(
-        body: Center(child: SpinKitPulsingGrid(color: accentOrange, size: 50.0)),
+        body:
+            Center(child: SpinKitPulsingGrid(color: accentOrange, size: 50.0)),
       );
     }
 
@@ -87,27 +87,20 @@ class _OwnerHomePageState extends State<OwnerHomePage> {
         controller: _pageController,
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          // Requests / Dashboard
           _selectedShop == null
               ? _NoShopView(onRefresh: _loadAllShops)
               : _DashboardTab(
-            selectedShop: _selectedShop!,
-            allShops: _allShops,
-            onShopChanged: _changeShop,
-            onRefresh: _loadAllShops,
-          ),
-
-          // Schedule
+                  selectedShop: _selectedShop!,
+                  allShops: _allShops,
+                  onShopChanged: _changeShop,
+                  onRefresh: _loadAllShops,
+                ),
           _selectedShop == null
               ? _NoShopView(onRefresh: _loadAllShops)
               : _AcceptedBookingsTab(selectedShop: _selectedShop!),
-
-          // My Shop
           _selectedShop == null
               ? _NoShopView(onRefresh: _loadAllShops)
               : _MyShopTab(selectedShop: _selectedShop!),
-
-          // Profile (always accessible)
           const ProfilePage(),
         ],
       ),
@@ -164,8 +157,6 @@ class _OwnerHomePageState extends State<OwnerHomePage> {
   }
 }
 
-// ── No Shop View ─────────────────────────────────────────────────────────────
-
 class _NoShopView extends StatelessWidget {
   final VoidCallback onRefresh;
 
@@ -219,13 +210,16 @@ class _NoShopView extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accentOrange,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                 ),
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const BarberShopDetailsPage()),
+                    MaterialPageRoute(
+                        builder: (_) => const BarberShopDetailsPage()),
                   ).then((_) => onRefresh());
                 },
               ),
@@ -236,8 +230,6 @@ class _NoShopView extends StatelessWidget {
     );
   }
 }
-
-// ── DASHBOARD / REQUESTS TAB ─────────────────────────────────────────────────
 
 class _DashboardTab extends StatefulWidget {
   final Map<String, dynamic> selectedShop;
@@ -256,7 +248,8 @@ class _DashboardTab extends StatefulWidget {
   State<_DashboardTab> createState() => _DashboardTabState();
 }
 
-class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveClientMixin {
+class _DashboardTabState extends State<_DashboardTab>
+    with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
@@ -291,34 +284,34 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
     _bookingChannel = Supabase.instance.client
         .channel('bookings_shop_$shopId')
         .onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'bookings',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'salon_id',
-        value: widget.selectedShop['id'],
-      ),
-      callback: (payload) {
-        debugPrint("Realtime change: ${payload.eventType}");
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          if (payload.eventType == PostgresChangeEvent.insert) {
-            final newBooking = Map<String, dynamic>.from(payload.newRecord);
-            if (newBooking['status'] == 'pending') {
-              _loadBookingsForShop(widget.selectedShop['id']);
-              _startRinging();
-              _showIncomingBookingAlert(newBooking);
-            }
-          } else if (payload.eventType == PostgresChangeEvent.update) {
-            _loadBookingsForShop(widget.selectedShop['id']);
-            _checkPendingAndStopRinging();
-          } else if (payload.eventType == PostgresChangeEvent.delete) {
-            _loadBookingsForShop(widget.selectedShop['id']);
-          }
-        });
-      },
-    )
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'bookings',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'salon_id',
+            value: widget.selectedShop['id'],
+          ),
+          callback: (payload) {
+            debugPrint("Realtime change: ${payload.eventType}");
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              if (payload.eventType == PostgresChangeEvent.insert) {
+                final newBooking = Map<String, dynamic>.from(payload.newRecord);
+                if (newBooking['status'] == 'pending') {
+                  _loadBookingsForShop(widget.selectedShop['id']);
+                  _startRinging();
+                  _showIncomingBookingAlert(newBooking);
+                }
+              } else if (payload.eventType == PostgresChangeEvent.update) {
+                _loadBookingsForShop(widget.selectedShop['id']);
+                _checkPendingAndStopRinging();
+              } else if (payload.eventType == PostgresChangeEvent.delete) {
+                _loadBookingsForShop(widget.selectedShop['id']);
+              }
+            });
+          },
+        )
         .subscribe();
   }
 
@@ -353,7 +346,6 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Header - Incoming notification pulsing bar
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 18),
@@ -363,11 +355,13 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(24)),
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 36),
+                      const Icon(Icons.notifications_active_rounded,
+                          color: Colors.white, size: 36),
                       const SizedBox(height: 8),
                       Text(
                         'New Booking Request!',
@@ -387,23 +381,21 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                     ],
                   ),
                 ),
-
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      // Service Details
-                      _alertDetailRow(Icons.content_cut_rounded, 'Service', serviceName),
+                      _alertDetailRow(
+                          Icons.content_cut_rounded, 'Service', serviceName),
                       const SizedBox(height: 12),
-                      _alertDetailRow(Icons.schedule_rounded, 'Date & Time', timeStr),
+                      _alertDetailRow(
+                          Icons.schedule_rounded, 'Date & Time', timeStr),
                       const SizedBox(height: 12),
-                      _alertDetailRow(Icons.currency_rupee_rounded, 'Amount', '₹${price.toString()}'),
+                      _alertDetailRow(Icons.currency_rupee_rounded, 'Amount',
+                          '₹${price.toString()}'),
                       const SizedBox(height: 24),
-
-                      // Action Buttons
                       Row(
                         children: [
-                          // REJECT
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
@@ -411,16 +403,19 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                                 _updateBookingStatus(booking['id'], 'rejected');
                               },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
                                 decoration: BoxDecoration(
                                   color: Colors.red.shade50,
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.red.shade200),
+                                  border:
+                                      Border.all(color: Colors.red.shade200),
                                 ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.cancel_rounded, color: Colors.red.shade600, size: 20),
+                                    Icon(Icons.cancel_rounded,
+                                        color: Colors.red.shade600, size: 20),
                                     const SizedBox(width: 8),
                                     Text(
                                       'Reject',
@@ -436,7 +431,6 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                             ),
                           ),
                           const SizedBox(width: 12),
-                          // ACCEPT
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
@@ -444,7 +438,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                                 _updateBookingStatus(booking['id'], 'accepted');
                               },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
                                     colors: [accentOrange, Color(0xFF0D5C54)],
@@ -454,7 +449,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                    const Icon(Icons.check_circle_rounded,
+                                        color: Colors.white, size: 20),
                                     const SizedBox(width: 8),
                                     Text(
                                       'Accept',
@@ -605,7 +601,7 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
 
         merged = rawBookings.map((b) {
           final profile = profiles.firstWhere(
-                (p) => p['id'] == b['user_id'],
+            (p) => p['id'] == b['user_id'],
             orElse: () => <String, dynamic>{},
           );
           return {...b, 'customer': profile};
@@ -628,8 +624,7 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
     try {
       await Supabase.instance.client
           .from('bookings')
-          .update({'status': status})
-          .eq('id', bookingId);
+          .update({'status': status}).eq('id', bookingId);
 
       final booking = _bookings.firstWhere((b) => b['id'] == bookingId);
       final customerId = booking['user_id'];
@@ -639,7 +634,9 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
         'user_id': customerId,
         'salon_id': salonId,
         'booking_id': bookingId,
-        'title': status == 'accepted' ? 'Appointment Accepted' : 'Appointment Rejected',
+        'title': status == 'accepted'
+            ? 'Appointment Accepted'
+            : 'Appointment Rejected',
         'message': status == 'accepted'
             ? 'Your appointment at ${widget.selectedShop['name']} is confirmed.'
             : 'Unfortunately your booking was not accepted.',
@@ -647,15 +644,18 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
         'is_read': false,
       });
 
-      // Send Push Notification
       try {
-        await Supabase.instance.client.functions.invoke('send-push-notification', body: {
+        await Supabase.instance.client.functions
+            .invoke('send-push-notification', body: {
           'user_id': customerId,
-          'title': status == 'accepted' ? 'Appointment Accepted' : 'Appointment Rejected',
+          'title': status == 'accepted'
+              ? 'Appointment Accepted'
+              : 'Appointment Rejected',
           'body': status == 'accepted'
               ? 'Your booking at ${widget.selectedShop['name']} is confirmed!'
               : 'Your booking at ${widget.selectedShop['name']} was declined.',
-          'type': status == 'accepted' ? 'booking_accepted' : 'booking_rejected',
+          'type':
+              status == 'accepted' ? 'booking_accepted' : 'booking_rejected',
           'booking_id': bookingId,
         });
       } catch (e) {
@@ -685,8 +685,7 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
     setState(() => _isShopOpen = value);
     await Supabase.instance.client
         .from('barber_shops')
-        .update({'is_open': value})
-        .eq('id', widget.selectedShop['id']);
+        .update({'is_open': value}).eq('id', widget.selectedShop['id']);
   }
 
   void _showShopSelector() {
@@ -721,7 +720,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                     ),
                     const SizedBox(height: 20),
                     ...widget.allShops.map((shop) {
-                      final isSelected = shop['id'] == widget.selectedShop['id'];
+                      final isSelected =
+                          shop['id'] == widget.selectedShop['id'];
                       return ListTile(
                         contentPadding: const EdgeInsets.symmetric(vertical: 4),
                         leading: CircleAvatar(
@@ -738,7 +738,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                         title: Text(
                           shop['name'],
                           style: GoogleFonts.poppins(
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
                             color: isSelected ? accentOrange : textDark,
                           ),
                         ),
@@ -753,7 +754,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                       contentPadding: const EdgeInsets.symmetric(vertical: 4),
                       leading: CircleAvatar(
                         backgroundColor: accentOrange.withOpacity(0.1),
-                        child: const Icon(Icons.add_business_rounded, color: accentOrange),
+                        child: const Icon(Icons.add_business_rounded,
+                            color: accentOrange),
                       ),
                       title: Text(
                         "Add New Salon",
@@ -766,7 +768,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                         Navigator.pop(context);
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const BarberShopDetailsPage()),
+                          MaterialPageRoute(
+                              builder: (_) => const BarberShopDetailsPage()),
                         ).then((_) => widget.onRefresh());
                       },
                     ),
@@ -808,7 +811,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down_rounded, color: accentOrange, size: 22),
+              const Icon(Icons.keyboard_arrow_down_rounded,
+                  color: accentOrange, size: 22),
             ],
           ),
         ),
@@ -819,7 +823,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Icon(Icons.notifications_active_rounded, color: Colors.orange.shade700, size: 28),
+                  Icon(Icons.notifications_active_rounded,
+                      color: Colors.orange.shade700, size: 28),
                   Positioned(
                     top: 0,
                     right: 0,
@@ -846,11 +851,11 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Ringing banner
               if (_isRinging)
                 Container(
                   margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [Colors.orange.shade700, Colors.orange.shade500],
@@ -859,7 +864,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 24),
+                      const Icon(Icons.notifications_active_rounded,
+                          color: Colors.white, size: 24),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -874,10 +880,9 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                     ],
                   ),
                 ),
-
-              // Status Card
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(16),
@@ -906,7 +911,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                         const SizedBox(height: 4),
                         Text(
                           _isShopOpen ? "Accepting bookings" : "Offline",
-                          style: GoogleFonts.poppins(fontSize: 13, color: textGray),
+                          style: GoogleFonts.poppins(
+                              fontSize: 13, color: textGray),
                         ),
                       ],
                     ),
@@ -919,10 +925,7 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
-
-              // New Requests header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -939,7 +942,8 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                       if (_bookings.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: Colors.orange,
                             borderRadius: BorderRadius.circular(20),
@@ -957,18 +961,20 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.refresh_rounded, color: accentOrange),
-                    onPressed: () => _loadBookingsForShop(widget.selectedShop['id']),
+                    icon:
+                        const Icon(Icons.refresh_rounded, color: accentOrange),
+                    onPressed: () =>
+                        _loadBookingsForShop(widget.selectedShop['id']),
                   ),
                 ],
               ),
-
               const SizedBox(height: 12),
-
               if (_isBookingsLoading)
-                const Center(child: SpinKitPulsingGrid(color: accentOrange, size: 50.0))
+                const Center(
+                    child: SpinKitPulsingGrid(color: accentOrange, size: 50.0))
               else if (_bookings.isEmpty)
-                _buildEmptyState("No pending requests", Icons.hourglass_empty_rounded)
+                _buildEmptyState(
+                    "No pending requests", Icons.hourglass_empty_rounded)
               else
                 ListView.separated(
                   shrinkWrap: true,
@@ -978,8 +984,10 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
                   itemBuilder: (context, i) {
                     return _BookingCard(
                       booking: _bookings[i],
-                      onAccept: () => _updateBookingStatus(_bookings[i]['id'], 'accepted'),
-                      onReject: () => _updateBookingStatus(_bookings[i]['id'], 'rejected'),
+                      onAccept: () =>
+                          _updateBookingStatus(_bookings[i]['id'], 'accepted'),
+                      onReject: () =>
+                          _updateBookingStatus(_bookings[i]['id'], 'rejected'),
                     );
                   },
                 ),
@@ -1008,8 +1016,6 @@ class _DashboardTabState extends State<_DashboardTab> with AutomaticKeepAliveCli
     );
   }
 }
-
-// ── SCHEDULE TAB ─────────────────────────────────────────────────────────────
 
 class _AcceptedBookingsTab extends StatefulWidget {
   final Map<String, dynamic> selectedShop;
@@ -1053,11 +1059,15 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
       if (raw.isNotEmpty) {
         final userIds = raw.map((b) => b['user_id']).toSet().toList();
         final profiles = List<Map<String, dynamic>>.from(
-          await Supabase.instance.client.from('profiles').select().filter('id', 'in', userIds),
+          await Supabase.instance.client
+              .from('profiles')
+              .select()
+              .filter('id', 'in', userIds),
         );
 
         merged = raw.map((b) {
-          final p = profiles.firstWhere((p) => p['id'] == b['user_id'], orElse: () => {});
+          final p = profiles.firstWhere((p) => p['id'] == b['user_id'],
+              orElse: () => {});
           return {...b, 'customer': p};
         }).toList();
       }
@@ -1078,7 +1088,6 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
     final bookingId = booking['id'];
     final salonId = widget.selectedShop['id'];
 
-    // 1. Calculate the revenue for this specific booking (base price + addons)
     double bookingRevenue = (booking['price'] as num?)?.toDouble() ?? 0.0;
     final addons = booking['addons'] as List<dynamic>? ?? [];
     for (var addon in addons) {
@@ -1088,13 +1097,10 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
     }
 
     try {
-      // 2. Mark the booking as completed
       await Supabase.instance.client
           .from('bookings')
-          .update({'status': 'completed'})
-          .eq('id', bookingId);
+          .update({'status': 'completed'}).eq('id', bookingId);
 
-      // 3. Fetch the current totals from the barber_shops table
       final shopData = await Supabase.instance.client
           .from('barber_shops')
           .select('total_bookings, total_earnings')
@@ -1102,27 +1108,24 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
           .single();
 
       int currentBookings = (shopData['total_bookings'] as num?)?.toInt() ?? 0;
-      double currentEarnings = (shopData['total_earnings'] as num?)?.toDouble() ?? 0.0;
+      double currentEarnings =
+          (shopData['total_earnings'] as num?)?.toDouble() ?? 0.0;
 
-      // 4. Send the newly calculated totals back to the barber_shops table
-      await Supabase.instance.client
-          .from('barber_shops')
-          .update({
+      await Supabase.instance.client.from('barber_shops').update({
         'total_bookings': currentBookings + 1,
         'total_earnings': currentEarnings + bookingRevenue,
-      })
-          .eq('id', salonId);
+      }).eq('id', salonId);
 
-      // 5. Refresh the UI
       _fetchAcceptedBookings();
-
     } catch (e) {
       debugPrint("Error marking completed and updating revenue: $e");
     }
   }
 
   Future<void> _cancelBooking(int id) async {
-    await Supabase.instance.client.from('bookings').update({'status': 'rejected'}).eq('id', id);
+    await Supabase.instance.client
+        .from('bookings')
+        .update({'status': 'rejected'}).eq('id', id);
     _fetchAcceptedBookings();
   }
 
@@ -1158,110 +1161,123 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: SpinKitPulsingGrid(color: accentOrange, size: 50.0))
+          ? const Center(
+              child: SpinKitPulsingGrid(color: accentOrange, size: 50.0))
           : _acceptedBookings.isEmpty
-          ? _buildEmptyState("No upcoming appointments", Icons.event_available_rounded)
-          : ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: _acceptedBookings.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 16),
-        itemBuilder: (context, index) {
-          final b = _acceptedBookings[index];
-          final customer = b['customer'] ?? {};
-          final dt = DateTime.parse(b['booking_date']).toLocal();
-          final paymentStatus = b['payment_status'] ?? 'pending';
+              ? _buildEmptyState(
+                  "No upcoming appointments", Icons.event_available_rounded)
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _acceptedBookings.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 16),
+                  itemBuilder: (context, index) {
+                    final b = _acceptedBookings[index];
+                    final customer = b['customer'] ?? {};
+                    final dt = DateTime.parse(b['booking_date']).toLocal();
+                    final paymentStatus = b['payment_status'] ?? 'pending';
 
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        customer['full_name'] ?? 'Client',
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16,
-                          color: textDark,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      DateFormat('d MMM • h:mm a').format(dt),
-                      style: GoogleFonts.poppins(
-                        color: accentOrange,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  customer['full_name'] ?? 'Client',
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                    color: textDark,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                DateFormat('d MMM • h:mm a').format(dt),
+                                style: GoogleFonts.poppins(
+                                  color: accentOrange,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            b['service_name'] ?? 'Service',
+                            style: GoogleFonts.poppins(
+                                color: textGray, fontSize: 14),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(
+                                paymentStatus == 'paid'
+                                    ? Icons.check_circle_rounded
+                                    : Icons.pending_actions_rounded,
+                                size: 16,
+                                color: paymentStatus == 'paid'
+                                    ? Colors.green
+                                    : Colors.orange,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                paymentStatus == 'paid'
+                                    ? "Paid Online"
+                                    : "Pay at Salon",
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: paymentStatus == 'paid'
+                                      ? Colors.green
+                                      : Colors.orange,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton(
+                                onPressed: () => _cancelBooking(b['id']),
+                                style: TextButton.styleFrom(
+                                    foregroundColor: Colors.red.shade700),
+                                child: const Text("Cancel"),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: () => _markCompleted(b),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: accentOrange,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                ),
+                                child: const Text("Mark Complete"),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  b['service_name'] ?? 'Service',
-                  style: GoogleFonts.poppins(color: textGray, fontSize: 14),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(
-                      paymentStatus == 'paid' ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
-                      size: 16,
-                      color: paymentStatus == 'paid' ? Colors.green : Colors.orange,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      paymentStatus == 'paid' ? "Paid Online" : "Pay at Salon",
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: paymentStatus == 'paid' ? Colors.green : Colors.orange,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => _cancelBooking(b['id']),
-                      style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-                      child: const Text("Cancel"),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () => _markCompleted(b),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accentOrange,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: const Text("Mark Complete"),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -1272,14 +1288,13 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
         children: [
           Icon(icon, size: 64, color: textGray.withOpacity(0.4)),
           const SizedBox(height: 16),
-          Text(message, style: GoogleFonts.poppins(fontSize: 16, color: textGray)),
+          Text(message,
+              style: GoogleFonts.poppins(fontSize: 16, color: textGray)),
         ],
       ),
     );
   }
 }
-
-// ── MY SHOP TAB ──────────────────────────────────────────────────────────────
 
 class _MyShopTab extends StatefulWidget {
   final Map<String, dynamic> selectedShop;
@@ -1316,7 +1331,6 @@ class _MyShopTabState extends State<_MyShopTab> {
     try {
       final shopId = widget.selectedShop['id'];
 
-      // Fetch the latest rating
       final shopData = await Supabase.instance.client
           .from('barber_shops')
           .select('rating')
@@ -1328,7 +1342,6 @@ class _MyShopTabState extends State<_MyShopTab> {
         updatedRating = double.tryParse(shopData['rating'].toString());
       }
 
-      // Fetch bookings for stats
       final res = await Supabase.instance.client
           .from('bookings')
           .select('price, status, addons')
@@ -1370,7 +1383,8 @@ class _MyShopTabState extends State<_MyShopTab> {
       context: context,
       isScrollControlled: true,
       backgroundColor: cardBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _ManageServicesSheet(shopId: shopId),
     );
   }
@@ -1380,7 +1394,8 @@ class _MyShopTabState extends State<_MyShopTab> {
       context: context,
       isScrollControlled: true,
       backgroundColor: cardBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _ManageStaffSheet(shopId: shopId),
     );
   }
@@ -1388,7 +1403,8 @@ class _MyShopTabState extends State<_MyShopTab> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: SpinKitPulsingGrid(color: accentOrange, size: 50.0));
+      return const Center(
+          child: SpinKitPulsingGrid(color: accentOrange, size: 50.0));
     }
 
     final shop = widget.selectedShop;
@@ -1421,14 +1437,16 @@ class _MyShopTabState extends State<_MyShopTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Shop Header Card
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: cardBg,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 12, offset: const Offset(0, 6)),
+                  BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6)),
                 ],
               ),
               child: Row(
@@ -1440,11 +1458,13 @@ class _MyShopTabState extends State<_MyShopTab> {
                       borderRadius: BorderRadius.circular(16),
                       color: borderLight,
                       image: imageUrl.isNotEmpty
-                          ? DecorationImage(image: NetworkImage(imageUrl), fit: BoxFit.cover)
+                          ? DecorationImage(
+                              image: NetworkImage(imageUrl), fit: BoxFit.cover)
                           : null,
                     ),
                     child: imageUrl.isEmpty
-                        ? Icon(Icons.storefront_rounded, size: 40, color: textGray.withOpacity(0.6))
+                        ? Icon(Icons.storefront_rounded,
+                            size: 40, color: textGray.withOpacity(0.6))
                         : null,
                   ),
                   const SizedBox(width: 20),
@@ -1465,18 +1485,23 @@ class _MyShopTabState extends State<_MyShopTab> {
                         const SizedBox(height: 6),
                         Text(
                           shop['address'] ?? 'Location not set',
-                          style: GoogleFonts.poppins(fontSize: 14, color: textGray),
+                          style: GoogleFonts.poppins(
+                              fontSize: 14, color: textGray),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
+                            const Icon(Icons.star_rounded,
+                                size: 16, color: Colors.amber),
                             const SizedBox(width: 4),
                             Text(
-                              _liveRating != null ? _liveRating!.toStringAsFixed(1) : '—',
-                              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                              _liveRating != null
+                                  ? _liveRating!.toStringAsFixed(1)
+                                  : '—',
+                              style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -1486,10 +1511,7 @@ class _MyShopTabState extends State<_MyShopTab> {
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
-
-            // Stats Row
             Row(
               children: [
                 Expanded(
@@ -1509,9 +1531,7 @@ class _MyShopTabState extends State<_MyShopTab> {
                 ),
               ],
             ),
-
             const SizedBox(height: 32),
-
             Text(
               "Manage Salon",
               style: GoogleFonts.poppins(
@@ -1520,9 +1540,7 @@ class _MyShopTabState extends State<_MyShopTab> {
                 color: textDark,
               ),
             ),
-
             const SizedBox(height: 16),
-
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -1535,20 +1553,23 @@ class _MyShopTabState extends State<_MyShopTab> {
                   icon: Icons.content_cut_rounded,
                   title: "Services",
                   color: Colors.blue,
-                  onTap: () => _openServiceManager(context, widget.selectedShop['id']),
+                  onTap: () =>
+                      _openServiceManager(context, widget.selectedShop['id']),
                 ),
                 _MenuCard(
                   icon: Icons.people_alt_rounded,
                   title: "Staff",
                   color: Colors.indigo,
-                  onTap: () => _openStaffManager(context, widget.selectedShop['id']),
+                  onTap: () =>
+                      _openStaffManager(context, widget.selectedShop['id']),
                 ),
                 _MenuCard(
                   icon: Icons.schedule_rounded,
                   title: "Hours",
                   color: accentOrange,
                   onTap: () async {
-                    final current = widget.selectedShop['opening_hours'] as String?;
+                    final current =
+                        widget.selectedShop['opening_hours'] as String?;
                     final updated = await Navigator.push<String?>(
                       context,
                       MaterialPageRoute(
@@ -1572,14 +1593,14 @@ class _MyShopTabState extends State<_MyShopTab> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => BarberShopDetailsPage(shopId: widget.selectedShop['id']),
+                        builder: (_) => BarberShopDetailsPage(
+                            shopId: widget.selectedShop['id']),
                       ),
                     ).then((_) => _fetchShopStats());
                   },
                 ),
               ],
             ),
-
             const SizedBox(height: 40),
           ],
         ),
@@ -1587,6 +1608,7 @@ class _MyShopTabState extends State<_MyShopTab> {
     );
   }
 }
+
 class _StatCard extends StatelessWidget {
   final String title;
   final String value;
@@ -1703,8 +1725,6 @@ class _MenuCard extends StatelessWidget {
   }
 }
 
-// ── Manage Services & Staff Sheets ───────────────────────────────────────────
-
 class _ManageServicesSheet extends StatefulWidget {
   final int shopId;
   const _ManageServicesSheet({required this.shopId});
@@ -1724,7 +1744,10 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
   }
 
   Future<void> _fetch() async {
-    final res = await Supabase.instance.client.from('services').select().eq('salon_id', widget.shopId);
+    final res = await Supabase.instance.client
+        .from('services')
+        .select()
+        .eq('salon_id', widget.shopId);
     if (mounted) {
       setState(() {
         _services = List<Map<String, dynamic>>.from(res);
@@ -1755,10 +1778,12 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
             children: [
               Text(
                 "Manage Services",
-                style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w700, color: textDark),
+                style: GoogleFonts.poppins(
+                    fontSize: 22, fontWeight: FontWeight.w700, color: textDark),
               ),
               IconButton(
-                icon: const Icon(Icons.add_circle_rounded, color: accentOrange, size: 32),
+                icon: const Icon(Icons.add_circle_rounded,
+                    color: accentOrange, size: 32),
                 onPressed: _showAddServiceDialog,
               ),
             ],
@@ -1768,43 +1793,48 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
           const SizedBox(height: 12),
           Expanded(
             child: _isLoading
-                ? const Center(child: SpinKitPulsingGrid(color: accentOrange, size: 40.0))
+                ? const Center(
+                    child: SpinKitPulsingGrid(color: accentOrange, size: 40.0))
                 : _services.isEmpty
-                ? Center(
-              child: Text(
-                "No services added yet",
-                style: GoogleFonts.poppins(color: textGray, fontSize: 16),
-              ),
-            )
-                : ListView.builder(
-              itemCount: _services.length,
-              itemBuilder: (context, i) {
-                final s = _services[i];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  leading: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: accentOrange.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.content_cut_rounded, color: accentOrange, size: 22),
-                  ),
-                  title: Text(
-                    s['name'] ?? '—',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: Text(
-                    "₹${(s['price'] as num?)?.toStringAsFixed(0) ?? '—'}",
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w700,
-                      color: accentOrange,
-                      fontSize: 16,
-                    ),
-                  ),
-                );
-              },
-            ),
+                    ? Center(
+                        child: Text(
+                          "No services added yet",
+                          style: GoogleFonts.poppins(
+                              color: textGray, fontSize: 16),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: _services.length,
+                        itemBuilder: (context, i) {
+                          final s = _services[i];
+                          return ListTile(
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 8),
+                            leading: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: accentOrange.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.content_cut_rounded,
+                                  color: accentOrange, size: 22),
+                            ),
+                            title: Text(
+                              s['name'] ?? '—',
+                              style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            trailing: Text(
+                              "₹${(s['price'] as num?)?.toStringAsFixed(0) ?? '—'}",
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w700,
+                                color: accentOrange,
+                                fontSize: 16,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
           ),
         ],
       ),
@@ -1819,7 +1849,8 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text("Add Service", style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
+        title: Text("Add Service",
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1827,7 +1858,8 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
               controller: nameCtrl,
               decoration: InputDecoration(
                 labelText: "Service Name",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
             const SizedBox(height: 16),
@@ -1836,17 +1868,21 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: "Price (₹)",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel", style: TextStyle(color: textGray))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text("Cancel", style: TextStyle(color: textGray))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: accentOrange,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () {
               final name = nameCtrl.text.trim();
@@ -1884,7 +1920,10 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
   }
 
   Future<void> _fetch() async {
-    final res = await Supabase.instance.client.from('staff').select().eq('salon_id', widget.shopId);
+    final res = await Supabase.instance.client
+        .from('staff')
+        .select()
+        .eq('salon_id', widget.shopId);
     if (mounted) {
       setState(() {
         _staff = List<Map<String, dynamic>>.from(res);
@@ -1897,7 +1936,8 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
     await Supabase.instance.client.from('staff').insert({
       'salon_id': widget.shopId,
       'name': name.trim(),
-      'specialty': specialty?.trim().isNotEmpty == true ? specialty!.trim() : null,
+      'specialty':
+          specialty?.trim().isNotEmpty == true ? specialty!.trim() : null,
     });
     _fetch();
   }
@@ -1915,10 +1955,12 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
             children: [
               Text(
                 "Manage Team",
-                style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w700, color: textDark),
+                style: GoogleFonts.poppins(
+                    fontSize: 22, fontWeight: FontWeight.w700, color: textDark),
               ),
               IconButton(
-                icon: const Icon(Icons.person_add_rounded, color: accentOrange, size: 32),
+                icon: const Icon(Icons.person_add_rounded,
+                    color: accentOrange, size: 32),
                 onPressed: _showAddStaffDialog,
               ),
             ],
@@ -1928,44 +1970,52 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
           const SizedBox(height: 12),
           Expanded(
             child: _isLoading
-                ? const Center(child: SpinKitPulsingGrid(color: accentOrange, size: 40.0))
+                ? const Center(
+                    child: SpinKitPulsingGrid(color: accentOrange, size: 40.0))
                 : _staff.isEmpty
-                ? Center(
-              child: Text(
-                "No staff members added",
-                style: GoogleFonts.poppins(color: textGray, fontSize: 16),
-              ),
-            )
-                : ListView.builder(
-              itemCount: _staff.length,
-              itemBuilder: (context, i) {
-                final member = _staff[i];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  leading: CircleAvatar(
-                    radius: 26,
-                    backgroundColor: accentOrange.withOpacity(0.15),
-                    child: Text(
-                      (member['name'] as String?)?.substring(0, 1).toUpperCase() ?? '?',
-                      style: GoogleFonts.poppins(
-                        color: accentOrange,
-                        fontWeight: FontWeight.w700,
+                    ? Center(
+                        child: Text(
+                          "No staff members added",
+                          style: GoogleFonts.poppins(
+                              color: textGray, fontSize: 16),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: _staff.length,
+                        itemBuilder: (context, i) {
+                          final member = _staff[i];
+                          return ListTile(
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 8),
+                            leading: CircleAvatar(
+                              radius: 26,
+                              backgroundColor: accentOrange.withOpacity(0.15),
+                              child: Text(
+                                (member['name'] as String?)
+                                        ?.substring(0, 1)
+                                        .toUpperCase() ??
+                                    '?',
+                                style: GoogleFonts.poppins(
+                                  color: accentOrange,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              member['name'] ?? '—',
+                              style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: member['specialty'] != null
+                                ? Text(
+                                    member['specialty'],
+                                    style: GoogleFonts.poppins(
+                                        color: textGray, fontSize: 13),
+                                  )
+                                : null,
+                          );
+                        },
                       ),
-                    ),
-                  ),
-                  title: Text(
-                    member['name'] ?? '—',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: member['specialty'] != null
-                      ? Text(
-                    member['specialty'],
-                    style: GoogleFonts.poppins(color: textGray, fontSize: 13),
-                  )
-                      : null,
-                );
-              },
-            ),
           ),
         ],
       ),
@@ -1980,7 +2030,8 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text("Add Team Member", style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
+        title: Text("Add Team Member",
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1988,7 +2039,8 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
               controller: nameCtrl,
               decoration: InputDecoration(
                 labelText: "Full Name",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
             const SizedBox(height: 16),
@@ -1996,17 +2048,21 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
               controller: specialtyCtrl,
               decoration: InputDecoration(
                 labelText: "Specialty (optional)",
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel", style: TextStyle(color: textGray))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text("Cancel", style: TextStyle(color: textGray))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: accentOrange,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () {
               final name = nameCtrl.text.trim();
@@ -2021,8 +2077,6 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
     );
   }
 }
-
-// ── Booking Request Card ─────────────────────────────────────────────────────
 
 class _BookingCard extends StatelessWidget {
   final Map<String, dynamic> booking;
@@ -2066,12 +2120,12 @@ class _BookingCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Header with service & time
           Container(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             decoration: BoxDecoration(
               color: accentOrange.withOpacity(0.07),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2090,7 +2144,8 @@ class _BookingCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.access_time_rounded, size: 16, color: accentOrange),
+                        const Icon(Icons.access_time_rounded,
+                            size: 16, color: accentOrange),
                         const SizedBox(width: 6),
                         Text(
                           dateStr,
@@ -2115,8 +2170,6 @@ class _BookingCard extends StatelessWidget {
               ],
             ),
           ),
-
-          // Customer info + actions
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -2128,7 +2181,10 @@ class _BookingCard extends StatelessWidget {
                       backgroundColor: textDark,
                       child: Text(
                         initials,
-                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -2146,7 +2202,8 @@ class _BookingCard extends StatelessWidget {
                           ),
                           Text(
                             phone,
-                            style: GoogleFonts.poppins(fontSize: 13, color: textGray),
+                            style: GoogleFonts.poppins(
+                                fontSize: 13, color: textGray),
                           ),
                         ],
                       ),
@@ -2157,9 +2214,13 @@ class _BookingCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      paymentStatus == 'paid' ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
+                      paymentStatus == 'paid'
+                          ? Icons.check_circle_rounded
+                          : Icons.pending_actions_rounded,
                       size: 16,
-                      color: paymentStatus == 'paid' ? Colors.green : Colors.orange,
+                      color: paymentStatus == 'paid'
+                          ? Colors.green
+                          : Colors.orange,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -2167,7 +2228,9 @@ class _BookingCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: paymentStatus == 'paid' ? Colors.green : Colors.orange,
+                        color: paymentStatus == 'paid'
+                            ? Colors.green
+                            : Colors.orange,
                       ),
                     ),
                   ],
@@ -2182,9 +2245,12 @@ class _BookingCard extends StatelessWidget {
                           side: BorderSide(color: Colors.red.shade300),
                           foregroundColor: Colors.red.shade700,
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: Text("Decline", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+                        child: Text("Decline",
+                            style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w600)),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -2195,9 +2261,12 @@ class _BookingCard extends StatelessWidget {
                           backgroundColor: accentOrange,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: Text("Accept", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+                        child: Text("Accept",
+                            style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.w600)),
                       ),
                     ),
                   ],

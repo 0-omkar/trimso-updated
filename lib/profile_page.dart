@@ -1,10 +1,9 @@
-// lib/profile_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart'; // Added for custom loader
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'login_page.dart';
 import 'barber_dashboard_page.dart';
@@ -25,7 +24,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Map<String, dynamic>? _userData;
   bool _isLoadingUser = true;
 
-  // ── Colors from HomePage ──
   final Color primaryTeal = const Color(0xFF147D73);
   final Color bgLight = const Color(0xFFF8FAFC);
   final Color textDark = const Color(0xFF1E293B);
@@ -96,7 +94,7 @@ class _ProfilePageState extends State<ProfilePage> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const LoginPage()),
-            (route) => false,
+        (route) => false,
       );
     }
   }
@@ -104,7 +102,8 @@ class _ProfilePageState extends State<ProfilePage> {
   void _goToEditProfile() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const FillProfilePage(isEditMode: true)),
+      MaterialPageRoute(
+          builder: (_) => const FillProfilePage(isEditMode: true)),
     );
   }
 
@@ -122,7 +121,8 @@ class _ProfilePageState extends State<ProfilePage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           "Help & Support",
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark),
+          style:
+              GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark),
         ),
         content: RichText(
           text: TextSpan(
@@ -131,7 +131,8 @@ class _ProfilePageState extends State<ProfilePage> {
               const TextSpan(text: "For any issues, please contact us at "),
               TextSpan(
                 text: "trimso.co@gmail.com",
-                style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold),
+                style:
+                    TextStyle(color: primaryTeal, fontWeight: FontWeight.bold),
                 recognizer: TapGestureRecognizer()
                   ..onTap = () async {
                     final Uri emailUri = Uri(
@@ -150,14 +151,15 @@ class _ProfilePageState extends State<ProfilePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("Close", style: GoogleFonts.poppins(color: primaryTeal, fontWeight: FontWeight.bold)),
+            child: Text("Close",
+                style: GoogleFonts.poppins(
+                    color: primaryTeal, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
   }
 
-  // --- NEW: Open LinkedIn URL Helper ---
   Future<void> _launchURL(String urlString) async {
     final Uri url = Uri.parse(urlString);
     if (await canLaunchUrl(url)) {
@@ -165,13 +167,14 @@ class _ProfilePageState extends State<ProfilePage> {
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Could not open $urlString"), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text("Could not open $urlString"),
+              backgroundColor: Colors.red),
         );
       }
     }
   }
 
-  // --- NEW: About Us Dialog ---
   void _showAboutUs() {
     showDialog(
       context: context,
@@ -183,48 +186,50 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             Icon(Icons.info_outline, color: primaryTeal, size: 28),
             const SizedBox(width: 10),
-            Text("About Us", style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark)),
+            Text("About Us",
+                style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold, color: textDark)),
           ],
         ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Trimso is your personal grooming companion.\n\n"
-                  "We make it simple and joyful to discover great salons, book appointments instantly, and enjoy a stress-free experience — whether you want a quick haircut or a full grooming session.\n\n"
-                  "Our mission is to connect customers with the best barbers and salons while helping shop owners run their business smoothly and happily.\n\n"
-                  ,
-              style: GoogleFonts.poppins(color: textGray, fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              "Developed by",
-              style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark, fontSize: 16),
-            ),
-            const SizedBox(height: 12),
-
-            // Ruturaj
-            _buildDevTile("Ruturaj Parit", "https://linkedin.com/in/ruturaj-parit"),
-            const SizedBox(height: 10),
-
-            // Rushikesh
-            _buildDevTile("Rushikesh Parit", "https://linkedin.com/in/rushikesh-parit-7408612a0"),
-          ],
-        ),
+            children: [
+              Text(
+                "Trimso is your personal grooming companion.\n\n"
+                "We make it simple and joyful to discover great salons, book appointments instantly, and enjoy a stress-free experience — whether you want a quick haircut or a full grooming session.\n\n"
+                "Our mission is to connect customers with the best barbers and salons while helping shop owners run their business smoothly and happily.\n\n",
+                style: GoogleFonts.poppins(
+                    color: textGray, fontSize: 14, height: 1.5),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                "Developed by",
+                style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold, color: textDark, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              _buildDevTile(
+                  "Ruturaj Parit", "https://linkedin.com/in/ruturaj-parit"),
+              const SizedBox(height: 10),
+              _buildDevTile("Rushikesh Parit",
+                  "https://linkedin.com/in/rushikesh-parit-7408612a0"),
+            ],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("Close", style: GoogleFonts.poppins(color: primaryTeal, fontWeight: FontWeight.bold)),
+            child: Text("Close",
+                style: GoogleFonts.poppins(
+                    color: primaryTeal, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
   }
 
-  // --- NEW: Helper widget for Developer Links ---
   Widget _buildDevTile(String name, String url) {
     return InkWell(
       onTap: () => _launchURL(url),
@@ -243,7 +248,8 @@ class _ProfilePageState extends State<ProfilePage> {
             Expanded(
               child: Text(
                 name,
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: textDark, fontSize: 14),
+                style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600, color: textDark, fontSize: 14),
               ),
             ),
             const Icon(Icons.open_in_new, size: 16, color: Colors.blue),
@@ -270,61 +276,67 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       body: (_isLoadingUser || _isCheckingRole)
-      // Replaced CircularProgressIndicator with the custom Pulsing Grid
           ? Center(child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0))
           : SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 50,
-              backgroundColor: primaryTeal.withOpacity(0.1),
-              backgroundImage: _userData?['avatar_url'] != null ? NetworkImage(_userData!['avatar_url']) : null,
-              child: _userData?['avatar_url'] == null ? Icon(Icons.person, size: 50, color: primaryTeal) : null,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _userData?['username'] ?? 'User',
-              style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.bold, color: textDark),
-            ),
-            Text(
-              _userData?['email'] ?? '',
-              style: GoogleFonts.poppins(color: textGray),
-            ),
-            const SizedBox(height: 32),
-
-            if (_isBarber)
-              _menuItem(
-                Icons.dashboard_outlined,
-                "Barber Dashboard",
-                    () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const BarberDashboardPage()),
-                ),
-                bold: true,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 50,
+                    backgroundColor: primaryTeal.withOpacity(0.1),
+                    backgroundImage: _userData?['avatar_url'] != null
+                        ? NetworkImage(_userData!['avatar_url'])
+                        : null,
+                    child: _userData?['avatar_url'] == null
+                        ? Icon(Icons.person, size: 50, color: primaryTeal)
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _userData?['username'] ?? 'User',
+                    style: GoogleFonts.poppins(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: textDark),
+                  ),
+                  Text(
+                    _userData?['email'] ?? '',
+                    style: GoogleFonts.poppins(color: textGray),
+                  ),
+                  const SizedBox(height: 32),
+                  if (_isBarber)
+                    _menuItem(
+                      Icons.dashboard_outlined,
+                      "Barber Dashboard",
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const BarberDashboardPage()),
+                      ),
+                      bold: true,
+                    ),
+                  _menuItem(
+                      Icons.edit_outlined, "Edit Profile", _goToEditProfile),
+                  _menuItem(Icons.lock_outline, "Change Password",
+                      _goToChangePassword),
+                  _menuItem(
+                      Icons.help_outline, "Help & Support", _showHelpSupport),
+                  _menuItem(Icons.info_outline, "About Us", _showAboutUs),
+                  _menuItem(Icons.logout, "Logout", () => _logout(context),
+                      color: Colors.red.shade600),
+                ],
               ),
-
-            _menuItem(Icons.edit_outlined, "Edit Profile", _goToEditProfile),
-            _menuItem(Icons.lock_outline, "Change Password", _goToChangePassword),
-            _menuItem(Icons.help_outline, "Help & Support", _showHelpSupport),
-
-            // --- NEW: About Us Menu Item ---
-            _menuItem(Icons.info_outline, "About Us", _showAboutUs),
-
-            _menuItem(Icons.logout, "Logout", () => _logout(context), color: Colors.red.shade600),
-          ],
-        ),
-      ),
+            ),
     );
   }
 
   Widget _menuItem(
-      IconData icon,
-      String title,
-      VoidCallback onTap, {
-        Color? color,
-        bool bold = false,
-      }) {
+    IconData icon,
+    String title,
+    VoidCallback onTap, {
+    Color? color,
+    bool bold = false,
+  }) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,

@@ -1,4 +1,3 @@
-// lib/change_password_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,15 +15,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final _confirmCtrl = TextEditingController();
   bool _isLoading = false;
 
-  // Brand Palette from Design System
   static const Color primaryTeal = Color(0xFF147D73);
   static const Color lightTeal = Color(0xFF34D195);
 
-  // --- LOGIC PRESERVED ---
   Future<void> _updatePassword() async {
     if (_passCtrl.text != _confirmCtrl.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Passwords don't match")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Passwords don't match")));
       return;
     }
     if (_passCtrl.text.length < 6) {
@@ -84,7 +81,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 22),
+                      icon: const Icon(Icons.arrow_back_ios_new,
+                          color: Colors.white, size: 22),
                     ),
                     const SizedBox(height: 20),
                     Text(
@@ -104,14 +102,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ),
                     ),
                     const SizedBox(height: 40),
-
-                    _GlassPasswordField(controller: _passCtrl, hint: "New Password"),
+                    _GlassPasswordField(
+                        controller: _passCtrl, hint: "New Password"),
                     const SizedBox(height: 20),
                     _GlassPasswordField(
                         controller: _confirmCtrl, hint: "Confirm Password"),
-
                     const SizedBox(height: 50),
-
                     SizedBox(
                       width: double.infinity,
                       height: 58,
@@ -125,11 +121,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                               borderRadius: BorderRadius.circular(18)),
                         ),
                         child: _isLoading
-                            ? const SpinKitPulsingGrid(color: primaryTeal, size: 30.0)
+                            ? const SpinKitPulsingGrid(
+                                color: primaryTeal, size: 30.0)
                             : Text("Update Password",
-                            style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold)),
+                                style: GoogleFonts.poppins(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
                       ),
                     ),
                     const SizedBox(height: 40),
@@ -165,22 +161,25 @@ class _GlassPasswordFieldState extends State<_GlassPasswordField> {
       cursorColor: Colors.white,
       decoration: InputDecoration(
         hintText: widget.hint,
-        hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5), fontSize: 14),
-        prefixIcon: const Icon(Icons.lock_outline, color: Colors.white70, size: 22),
+        hintStyle: GoogleFonts.poppins(
+            color: Colors.white.withOpacity(0.5), fontSize: 14),
+        prefixIcon:
+            const Icon(Icons.lock_outline, color: Colors.white70, size: 22),
         suffixIcon: IconButton(
           icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
               color: Colors.white70, size: 20),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1), // Glassmorphism effect
+        fillColor: Colors.white.withOpacity(0.1),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Colors.white, width: 1.5)),
-        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
       ),
     );
   }

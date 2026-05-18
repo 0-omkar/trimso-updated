@@ -1,4 +1,3 @@
-// lib/admin_dashboard.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -6,7 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'admin_page.dart';
-import 'login_page.dart'; // REQUIRED for forced logout routing
+import 'login_page.dart';
 
 class AdminNavigationWrapper extends StatefulWidget {
   const AdminNavigationWrapper({super.key});
@@ -37,8 +36,10 @@ class _AdminNavigationWrapperState extends State<AdminNavigationWrapper> {
       body: _pages[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Dashboard'),
-          BottomNavigationBarItem(icon: Icon(Icons.manage_accounts_rounded), label: 'Management'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_rounded), label: 'Dashboard'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.manage_accounts_rounded), label: 'Management'),
         ],
         currentIndex: _selectedIndex,
         selectedItemColor: primaryTeal,
@@ -117,10 +118,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     }
 
-    var bookingQuery = _supabase
-        .from('bookings')
-        .select('id')
-        .neq('status', 'cancelled');
+    var bookingQuery =
+        _supabase.from('bookings').select('id').neq('status', 'cancelled');
 
     if (startIso != null) {
       bookingQuery = bookingQuery.gte('created_at', startIso);
@@ -147,7 +146,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final salonId = row['salon_id']?.toString();
       if (salonId == null) continue;
 
-      final name = ((row['barber_shops'] as Map?) ?? {})['name'] as String? ?? 'Unknown Salon';
+      final name = ((row['barber_shops'] as Map?) ?? {})['name'] as String? ??
+          'Unknown Salon';
       final price = (row['price'] as num?)?.toDouble() ?? 0.0;
 
       shopMap.putIfAbsent(salonId, () => {'name': name, 'total_revenue': 0.0});
@@ -158,7 +158,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final shopRevenueList = shopMap.values.toList();
 
     final usersCount = (await _supabase.from('profiles').select('id')).length;
-    final salonsCount = (await _supabase.from('barber_shops').select('id')).length;
+    final salonsCount =
+        (await _supabase.from('barber_shops').select('id')).length;
 
     return {
       'totalRevenue': totalRevenue,
@@ -187,7 +188,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 controller: _announceTitleCtrl,
                 decoration: InputDecoration(
                   labelText: "Title",
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -196,7 +198,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 maxLines: 4,
                 decoration: InputDecoration(
                   labelText: "Message",
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
@@ -210,7 +213,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryTeal,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () async {
               final title = _announceTitleCtrl.text.trim();
@@ -218,7 +222,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               if (title.isEmpty || message.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Please fill title and message")),
+                  const SnackBar(
+                      content: Text("Please fill title and message")),
                 );
                 return;
               }
@@ -228,16 +233,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               try {
                 final usersRes = await _supabase.from('profiles').select('id');
-                final userIds = (usersRes as List).map((u) => u['id'] as String).toList();
+                final userIds =
+                    (usersRes as List).map((u) => u['id'] as String).toList();
 
-                final inserts = userIds.map((uid) => ({
-                  'user_id': uid,
-                  'title': title,
-                  'message': message,
-                  'type': 'announcement',
-                  'is_read': false,
-                  'created_at': DateTime.now().toUtc().toIso8601String(),
-                })).toList();
+                final inserts = userIds
+                    .map((uid) => ({
+                          'user_id': uid,
+                          'title': title,
+                          'message': message,
+                          'type': 'announcement',
+                          'is_read': false,
+                          'created_at':
+                              DateTime.now().toUtc().toIso8601String(),
+                        }))
+                    .toList();
 
                 await _supabase.from('inbox_messages').insert(inserts);
 
@@ -252,7 +261,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text("Error sending announcement: $e"), backgroundColor: Colors.red),
+                    SnackBar(
+                        content: Text("Error sending announcement: $e"),
+                        backgroundColor: Colors.red),
                   );
                 }
               } finally {
@@ -265,10 +276,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
             child: _isSendingAnnouncement
                 ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: SpinKitPulsingGrid(color: Colors.white, size: 20.0),
-            )
+                    width: 20,
+                    height: 20,
+                    child: SpinKitPulsingGrid(color: Colors.white, size: 20.0),
+                  )
                 : const Text("Send to All"),
           ),
         ],
@@ -308,7 +319,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (_) => const LoginPage()),
-                      (route) => false,
+                  (route) => false,
                 );
               }
             },
@@ -326,7 +337,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _filterOptions.length,
-              separatorBuilder: (_, __) => SizedBox(width: (width * 0.02).clamp(8.0, 12.0)),
+              separatorBuilder: (_, __) =>
+                  SizedBox(width: (width * 0.02).clamp(8.0, 12.0)),
               itemBuilder: (context, index) {
                 final label = _filterOptions[index];
                 final isSelected = label == _timeFilter;
@@ -349,19 +361,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       boxShadow: isSelected
                           ? [
-                        BoxShadow(
-                          color: primaryTeal.withOpacity(0.28),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
+                              BoxShadow(
+                                color: primaryTeal.withOpacity(0.28),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
                           : [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.06),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                     ),
                     child: Center(
                       child: Text(
@@ -369,7 +381,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         style: TextStyle(
                           color: isSelected ? Colors.white : Colors.black87,
                           fontSize: (width * 0.035).clamp(13.0, 16.0),
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
                           letterSpacing: 0.2,
                         ),
                       ),
@@ -379,14 +392,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
             ),
           ),
-
           Expanded(
             child: FutureBuilder<Map<String, dynamic>>(
               key: ValueKey(_timeFilter),
               future: _fetchStats(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Center(child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
+                  return Center(
+                      child:
+                          SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
                 }
 
                 if (snapshot.hasError) {
@@ -478,9 +492,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             width,
                             fullWidth: true,
                           ),
-
                           SizedBox(height: (height * 0.03).clamp(20.0, 32.0)),
-
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -494,122 +506,183 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ],
                             ),
                             child: Padding(
-                              padding: EdgeInsets.all((width * 0.04).clamp(16.0, 24.0)),
+                              padding: EdgeInsets.all(
+                                  (width * 0.04).clamp(16.0, 24.0)),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     "Revenue by Salon",
                                     style: GoogleFonts.poppins(
-                                      fontSize: (width * 0.045).clamp(16.0, 20.0),
+                                      fontSize:
+                                          (width * 0.045).clamp(16.0, 20.0),
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  SizedBox(height: (height * 0.02).clamp(12.0, 20.0)),
+                                  SizedBox(
+                                      height:
+                                          (height * 0.02).clamp(12.0, 20.0)),
                                   SizedBox(
                                     height: (height * 0.35).clamp(250.0, 350.0),
                                     child: hasData
                                         ? BarChart(
-                                      BarChartData(
-                                        alignment: BarChartAlignment.spaceAround,
-                                        maxY: shops.isNotEmpty
-                                            ? shops.map((s) => (s['total_revenue'] as num? ?? 0).toDouble()).reduce((a, b) => a > b ? a : b) * 1.2
-                                            : 100,
-                                        barGroups: shops.asMap().entries.map((e) {
-                                          final index = e.key;
-                                          final salon = e.value;
-                                          return BarChartGroupData(
-                                            x: index,
-                                            barRods: [
-                                              BarChartRodData(
-                                                toY: (salon['total_revenue'] as num?)?.toDouble() ?? 0.0,
-                                                gradient: LinearGradient(
-                                                  colors: [primaryTeal.withOpacity(0.6), primaryTeal],
-                                                  begin: Alignment.bottomCenter,
-                                                  end: Alignment.topCenter,
-                                                ),
-                                                width: (width * 0.05).clamp(16.0, 28.0),
-                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                                              ),
-                                            ],
-                                          );
-                                        }).toList(),
-                                        titlesData: FlTitlesData(
-                                          bottomTitles: AxisTitles(
-                                            sideTitles: SideTitles(
-                                              showTitles: true,
-                                              reservedSize: 50,
-                                              getTitlesWidget: (value, meta) {
-                                                final idx = value.toInt();
-                                                if (idx >= 0 && idx < shops.length) {
-                                                  return Padding(
-                                                    padding: const EdgeInsets.only(top: 10),
-                                                    child: Text(
-                                                      (shops[idx]['name'] as String?)?.split(' ').first ?? '?',
-                                                      style: TextStyle(fontSize: (width * 0.025).clamp(9.0, 12.0)),
-                                                      textAlign: TextAlign.center,
+                                            BarChartData(
+                                              alignment:
+                                                  BarChartAlignment.spaceAround,
+                                              maxY: shops.isNotEmpty
+                                                  ? shops
+                                                          .map((s) =>
+                                                              (s['total_revenue']
+                                                                          as num? ??
+                                                                      0)
+                                                                  .toDouble())
+                                                          .reduce((a, b) =>
+                                                              a > b ? a : b) *
+                                                      1.2
+                                                  : 100,
+                                              barGroups: shops
+                                                  .asMap()
+                                                  .entries
+                                                  .map((e) {
+                                                final index = e.key;
+                                                final salon = e.value;
+                                                return BarChartGroupData(
+                                                  x: index,
+                                                  barRods: [
+                                                    BarChartRodData(
+                                                      toY: (salon['total_revenue']
+                                                                  as num?)
+                                                              ?.toDouble() ??
+                                                          0.0,
+                                                      gradient: LinearGradient(
+                                                        colors: [
+                                                          primaryTeal
+                                                              .withOpacity(0.6),
+                                                          primaryTeal
+                                                        ],
+                                                        begin: Alignment
+                                                            .bottomCenter,
+                                                        end:
+                                                            Alignment.topCenter,
+                                                      ),
+                                                      width: (width * 0.05)
+                                                          .clamp(16.0, 28.0),
+                                                      borderRadius:
+                                                          const BorderRadius
+                                                              .vertical(
+                                                              top: Radius
+                                                                  .circular(8)),
                                                     ),
-                                                  );
-                                                }
-                                                return const Text('');
-                                              },
+                                                  ],
+                                                );
+                                              }).toList(),
+                                              titlesData: FlTitlesData(
+                                                bottomTitles: AxisTitles(
+                                                  sideTitles: SideTitles(
+                                                    showTitles: true,
+                                                    reservedSize: 50,
+                                                    getTitlesWidget:
+                                                        (value, meta) {
+                                                      final idx = value.toInt();
+                                                      if (idx >= 0 &&
+                                                          idx < shops.length) {
+                                                        return Padding(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .only(
+                                                                  top: 10),
+                                                          child: Text(
+                                                            (shops[idx]['name']
+                                                                        as String?)
+                                                                    ?.split(' ')
+                                                                    .first ??
+                                                                '?',
+                                                            style: TextStyle(
+                                                                fontSize: (width *
+                                                                        0.025)
+                                                                    .clamp(9.0,
+                                                                        12.0)),
+                                                            textAlign: TextAlign
+                                                                .center,
+                                                          ),
+                                                        );
+                                                      }
+                                                      return const Text('');
+                                                    },
+                                                  ),
+                                                ),
+                                                leftTitles: AxisTitles(
+                                                  sideTitles: SideTitles(
+                                                    showTitles: true,
+                                                    reservedSize: (width * 0.12)
+                                                        .clamp(40.0, 60.0),
+                                                    getTitlesWidget:
+                                                        (value, meta) => Text(
+                                                      "₹${value.toInt()}",
+                                                      style: TextStyle(
+                                                          fontSize: (width *
+                                                                  0.025)
+                                                              .clamp(
+                                                                  9.0, 12.0)),
+                                                    ),
+                                                  ),
+                                                ),
+                                                rightTitles: const AxisTitles(
+                                                    sideTitles: SideTitles(
+                                                        showTitles: false)),
+                                                topTitles: const AxisTitles(
+                                                    sideTitles: SideTitles(
+                                                        showTitles: false)),
+                                              ),
+                                              gridData: const FlGridData(
+                                                  drawVerticalLine: false),
+                                              borderData:
+                                                  FlBorderData(show: false),
                                             ),
-                                          ),
-                                          leftTitles: AxisTitles(
-                                            sideTitles: SideTitles(
-                                              showTitles: true,
-                                              reservedSize: (width * 0.12).clamp(40.0, 60.0),
-                                              getTitlesWidget: (value, meta) => Text(
-                                                "₹${value.toInt()}",
-                                                style: TextStyle(fontSize: (width * 0.025).clamp(9.0, 12.0)),
+                                            swapAnimationDuration:
+                                                const Duration(
+                                                    milliseconds: 600),
+                                            swapAnimationCurve:
+                                                Curves.fastOutSlowIn,
+                                          )
+                                        : Center(
+                                            child: Text(
+                                              "No paid bookings yet\nRevenue chart will appear once bookings are completed and paid",
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: Colors.grey,
+                                                fontSize: (width * 0.035)
+                                                    .clamp(13.0, 16.0),
                                               ),
                                             ),
                                           ),
-                                          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                        ),
-                                        gridData: const FlGridData(drawVerticalLine: false),
-                                        borderData: FlBorderData(show: false),
-                                      ),
-                                      swapAnimationDuration: const Duration(milliseconds: 600),
-                                      swapAnimationCurve: Curves.fastOutSlowIn,
-                                    )
-                                        : Center(
-                                      child: Text(
-                                        "No paid bookings yet\nRevenue chart will appear once bookings are completed and paid",
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Colors.grey,
-                                          fontSize: (width * 0.035).clamp(13.0, 16.0),
-                                        ),
-                                      ),
-                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-
                           SizedBox(height: (height * 0.04).clamp(24.0, 40.0)),
-
                           SizedBox(
                             width: double.infinity,
                             height: (height * 0.07).clamp(50.0, 60.0),
                             child: ElevatedButton.icon(
-                              icon: Icon(Icons.campaign, size: (width * 0.06).clamp(24.0, 28.0)),
+                              icon: Icon(Icons.campaign,
+                                  size: (width * 0.06).clamp(24.0, 28.0)),
                               label: Text(
                                 "Create Announcement / Special Offer",
-                                style: TextStyle(fontSize: (width * 0.038).clamp(14.0, 16.0)),
+                                style: TextStyle(
+                                    fontSize:
+                                        (width * 0.038).clamp(14.0, 16.0)),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryTeal,
                                 foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
                               ),
                               onPressed: _showCreateAnnouncementDialog,
                             ),
                           ),
-
                           SizedBox(height: (height * 0.04).clamp(24.0, 40.0)),
                         ],
                       ),
@@ -624,7 +697,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _StatCard(String title, String value, IconData icon, Color color, double width, {bool fullWidth = false}) {
+  Widget _StatCard(
+      String title, String value, IconData icon, Color color, double width,
+      {bool fullWidth = false}) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
@@ -659,9 +734,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: color.withOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: (width * 0.07).clamp(28.0, 36.0), color: color),
+                  child: Icon(icon,
+                      size: (width * 0.07).clamp(28.0, 36.0), color: color),
                 ),
-                Icon(Icons.trending_flat, color: Colors.grey.shade300, size: 20),
+                Icon(Icons.trending_flat,
+                    color: Colors.grey.shade300, size: 20),
               ],
             ),
             SizedBox(height: (width * 0.04).clamp(16.0, 24.0)),

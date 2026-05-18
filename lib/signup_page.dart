@@ -19,7 +19,6 @@ class _SignUpPageState extends State<SignUpPage> {
 
   bool _isLoading = false;
 
-  // Modern Brand Colors matching the Landing/SignIn Page
   static const Color primaryTeal = Color(0xFF147D73);
   static const Color lightTeal = Color(0xFF34D195);
 
@@ -42,10 +41,8 @@ class _SignUpPageState extends State<SignUpPage> {
       final user = response.user;
       if (user == null) throw Exception("Signup failed – no user returned");
 
-      // Delay for auth to settle
       await Future.delayed(const Duration(milliseconds: 500));
 
-      // Upsert profile (without full_name to force FillProfile)
       await Supabase.instance.client.from('profiles').upsert({
         'id': user.id,
         'email': user.email,
@@ -55,28 +52,29 @@ class _SignUpPageState extends State<SignUpPage> {
 
       if (!mounted) return;
 
-      // Force navigate to FillProfile
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const FillProfilePage()),
-            (route) => false,
+        (route) => false,
       );
     } on AuthException catch (e) {
       String msg = e.message;
       if (msg.contains('Email not confirmed')) {
         msg = "Please confirm your email first.";
       }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.red));
     } catch (e) {
       debugPrint("Signup error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Something went wrong. Try again.")));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Something went wrong. Try again.")));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // The Web Client ID from Google Cloud Console
-  static const String _webClientId = '294768462523-ijkd535a5g4q86sfg7eg9q43i65g9sv6.apps.googleusercontent.com';
+  static const String _webClientId =
+      '294768462523-ijkd535a5g4q86sfg7eg9q43i65g9sv6.apps.googleusercontent.com';
 
   Future<void> _googleSignUp() async {
     setState(() => _isLoading = true);
@@ -88,7 +86,8 @@ class _SignUpPageState extends State<SignUpPage> {
       await googleSignIn.signOut();
 
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-      final GoogleSignInAuthentication? googleAuth = await googleUser?.authentication;
+      final GoogleSignInAuthentication? googleAuth =
+          await googleUser?.authentication;
 
       if (googleAuth == null || googleAuth.idToken == null) {
         setState(() => _isLoading = false);
@@ -100,10 +99,10 @@ class _SignUpPageState extends State<SignUpPage> {
         idToken: googleAuth.idToken!,
         accessToken: googleAuth.accessToken,
       );
-      // Navigation handles automatically via AuthWrapper listener
     } catch (e) {
       debugPrint("Google signup error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Google sign up failed. Try again.")));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Google sign up failed. Try again.")));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -112,15 +111,15 @@ class _SignUpPageState extends State<SignUpPage> {
   Future<void> _facebookSignUp() async {
     setState(() => _isLoading = true);
     try {
-      final redirectTo = kIsWeb ? null : 'com.example.test1://login-callback/'; // Replace with your app's scheme
+      final redirectTo = kIsWeb ? null : 'com.example.test1://login-callback/';
       await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.facebook,
         redirectTo: redirectTo,
       );
-      // Navigation will be handled by auth state change listener in AuthWrapper
     } catch (e) {
       debugPrint("Facebook signup error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -131,7 +130,6 @@ class _SignUpPageState extends State<SignUpPage> {
     final size = MediaQuery.sizeOf(context);
 
     return Scaffold(
-      // Gradient background to match Landing Page
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -162,12 +160,20 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 8),
                     Text(
                       "Sign up to get started",
-                      style: GoogleFonts.poppins(color: Colors.white70, fontSize: 16),
+                      style: GoogleFonts.poppins(
+                          color: Colors.white70, fontSize: 16),
                     ),
                     const SizedBox(height: 40),
-                    _InputField(controller: _emailCtrl, hint: "Email", icon: Icons.email_outlined),
+                    _InputField(
+                        controller: _emailCtrl,
+                        hint: "Email",
+                        icon: Icons.email_outlined),
                     const SizedBox(height: 16),
-                    _InputField(controller: _passCtrl, hint: "Password", icon: Icons.lock_outlined, isPassword: true),
+                    _InputField(
+                        controller: _passCtrl,
+                        hint: "Password",
+                        icon: Icons.lock_outlined,
+                        isPassword: true),
                     const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
@@ -177,28 +183,34 @@ class _SignUpPageState extends State<SignUpPage> {
                           backgroundColor: Colors.white,
                           foregroundColor: primaryTeal,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
                           elevation: 0,
                         ),
                         child: _isLoading
-                            ? const CircularProgressIndicator(color: primaryTeal)
+                            ? const CircularProgressIndicator(
+                                color: primaryTeal)
                             : Text(
-                          "Sign Up",
-                          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
+                                "Sign Up",
+                                style: GoogleFonts.poppins(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 24),
                     GestureDetector(
-                      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginPage())),
+                      onTap: () => Navigator.pushReplacement(context,
+                          MaterialPageRoute(builder: (_) => const LoginPage())),
                       child: Text.rich(TextSpan(
                         text: "Already have an account? ",
-                        style: GoogleFonts.poppins(color: Colors.white70, fontSize: 14),
+                        style: GoogleFonts.poppins(
+                            color: Colors.white70, fontSize: 14),
                         children: [
                           TextSpan(
                               text: "Sign in",
-                              style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold)
-                          )
+                              style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold))
                         ],
                       )),
                     ),
@@ -241,25 +253,26 @@ class _InputFieldState extends State<_InputField> {
       style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
       cursorColor: Colors.white,
       decoration: InputDecoration(
-        prefixIcon: Icon(widget.icon, color: Colors.white.withOpacity(0.7), size: 22),
+        prefixIcon:
+            Icon(widget.icon, color: Colors.white.withOpacity(0.7), size: 22),
         suffixIcon: widget.isPassword
             ? IconButton(
-          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: Colors.white70),
-          onPressed: () => setState(() => _obscure = !_obscure),
-        )
+                icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white70),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              )
             : null,
         hintText: widget.hint,
-        hintStyle: GoogleFonts.poppins(color: Colors.white.withOpacity(0.5), fontSize: 14),
+        hintStyle: GoogleFonts.poppins(
+            color: Colors.white.withOpacity(0.5), fontSize: 14),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1), // Translucent "Glass" effect
+        fillColor: Colors.white.withOpacity(0.1),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.2))
-        ),
+            borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Colors.white, width: 1.5)
-        ),
+            borderSide: const BorderSide(color: Colors.white, width: 1.5)),
       ),
     );
   }
@@ -285,12 +298,15 @@ class _SocialIcon extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.white.withOpacity(0.2))),
         child: SvgPicture.string(url,
-            colorFilter: color != null ? ColorFilter.mode(color!, BlendMode.srcIn) : null),
+            colorFilter: color != null
+                ? ColorFilter.mode(color!, BlendMode.srcIn)
+                : null),
       ),
     );
   }
 }
 
-// SVGs preserved from original
-const String _googleSvg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>''';
-const String _facebookSvg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#1877F2" d="M24 0C10.7 0 0 10.7 0 24c0 12 8.8 21.9 20.2 23.7V30.9h-6.1v-6.9h6.1v-5.3c0-6 3.6-9.3 9-9.3 2.6 0 5.3.5 5.3.5v5.9h-3c-3 0-3.9 1.9-3.9 3.8v4.5h6.6l-1.1 6.9h-5.5v16.8C39.2 45.9 48 36 48 24c0-13.3-10.7-24-24-24z"/><path fill="#FFF" d="M30.6 30.9l1.1-6.9h-6.6v-4.5c0-1.9.9-3.8 3.9-3.8h3v-5.9s-2.7-.5-5.3-.5c-5.4 0-9 3.3-9 9.3v5.3h-6.1v6.9h6.1v16.8c1.2.2 2.5.3 3.8.3 1.3 0 2.6-.1 3.8-.3V30.9h5.3z"/></svg>''';
+const String _googleSvg =
+    '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>''';
+const String _facebookSvg =
+    '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#1877F2" d="M24 0C10.7 0 0 10.7 0 24c0 12 8.8 21.9 20.2 23.7V30.9h-6.1v-6.9h6.1v-5.3c0-6 3.6-9.3 9-9.3 2.6 0 5.3.5 5.3.5v5.9h-3c-3 0-3.9 1.9-3.9 3.8v4.5h6.6l-1.1 6.9h-5.5v16.8C39.2 45.9 48 36 48 24c0-13.3-10.7-24-24-24z"/><path fill="#FFF" d="M30.6 30.9l1.1-6.9h-6.6v-4.5c0-1.9.9-3.8 3.9-3.8h3v-5.9s-2.7-.5-5.3-.5c-5.4 0-9 3.3-9 9.3v5.3h-6.1v6.9h6.1v16.8c1.2.2 2.5.3 3.8.3 1.3 0 2.6-.1 3.8-.3V30.9h5.3z"/></svg>''';

@@ -3,12 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 
-// File-level colors (consistent across app)
-const Color primaryTeal   = Color(0xFF147D73);
-const Color accentOrange  = Color(0xFFF59E0B);
-const Color bgLight       = Color(0xFFF8FAFC);
-const Color textDark      = Color(0xFF1E293B);
-const Color textGray      = Color(0xFF64748B);
+const Color primaryTeal = Color(0xFF147D73);
+const Color accentOrange = Color(0xFFF59E0B);
+const Color bgLight = Color(0xFFF8FAFC);
+const Color textDark = Color(0xFF1E293B);
+const Color textGray = Color(0xFF64748B);
 
 class SalonReviewsPage extends StatefulWidget {
   final int salonId;
@@ -109,197 +108,205 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: primaryTeal))
           : Column(
-        children: [
-          // Header: Average Rating
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  _averageRating.toStringAsFixed(1),
-                  style: GoogleFonts.poppins(
-                    fontSize: 48,
-                    fontWeight: FontWeight.w700,
-                    color: primaryTeal,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: List.generate(5, (index) {
-                        return Icon(
-                          index < _averageRating.round()
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
-                          color: accentOrange,
-                          size: 24,
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "Based on ${_reviews.length} reviews",
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        color: textGray,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          Expanded(
-            child: _reviews.isEmpty
-                ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.rate_review_outlined,
-                    size: 90,
-                    color: textGray.withOpacity(0.4),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    "No reviews yet",
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      color: textGray,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "Be the first to share your experience!",
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      color: textGray.withOpacity(0.8),
-                    ),
-                  ),
-                ],
-              ),
-            )
-                : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _reviews.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final review = _reviews[index];
-                final profile = review['profiles'] ?? {};
-                final name = profile['full_name'] ?? 'Anonymous';
-                final date = DateTime.parse(review['created_at']);
-                final rating = review['rating'] as num;
-
-                return Container(
-                  padding: const EdgeInsets.all(16),
+                Container(
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+                        color: Colors.black.withOpacity(0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Row(
+                      Text(
+                        _averageRating.toStringAsFixed(1),
+                        style: GoogleFonts.poppins(
+                          fontSize: 48,
+                          fontWeight: FontWeight.w700,
+                          color: primaryTeal,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: primaryTeal.withOpacity(0.12),
-                            child: Text(
-                              name[0].toUpperCase(),
-                              style: GoogleFonts.poppins(
-                                color: primaryTeal,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                              ),
-                            ),
+                          Row(
+                            children: List.generate(5, (index) {
+                              return Icon(
+                                index < _averageRating.round()
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                                color: accentOrange,
+                                size: 24,
+                              );
+                            }),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: textDark,
-                                  ),
-                                ),
-                                Text(
-                                  DateFormat('MMM d, yyyy').format(date),
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    color: textGray,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: accentOrange.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  rating.toStringAsFixed(1),
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: accentOrange,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(Icons.star_rounded, color: accentOrange, size: 18),
-                              ],
+                          const SizedBox(height: 4),
+                          Text(
+                            "Based on ${_reviews.length} reviews",
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              color: textGray,
                             ),
                           ),
                         ],
                       ),
-                      if (review['comment'] != null && review['comment'].toString().isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          review['comment'].toString(),
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            height: 1.5,
-                            color: textDark,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                );
-              },
+                ),
+                Expanded(
+                  child: _reviews.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.rate_review_outlined,
+                                size: 90,
+                                color: textGray.withOpacity(0.4),
+                              ),
+                              const SizedBox(height: 20),
+                              Text(
+                                "No reviews yet",
+                                style: GoogleFonts.poppins(
+                                  fontSize: 20,
+                                  color: textGray,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                "Be the first to share your experience!",
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  color: textGray.withOpacity(0.8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _reviews.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final review = _reviews[index];
+                            final profile = review['profiles'] ?? {};
+                            final name = profile['full_name'] ?? 'Anonymous';
+                            final date = DateTime.parse(review['created_at']);
+                            final rating = review['rating'] as num;
+
+                            return Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 22,
+                                        backgroundColor:
+                                            primaryTeal.withOpacity(0.12),
+                                        child: Text(
+                                          name[0].toUpperCase(),
+                                          style: GoogleFonts.poppins(
+                                            color: primaryTeal,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              name,
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                color: textDark,
+                                              ),
+                                            ),
+                                            Text(
+                                              DateFormat('MMM d, yyyy')
+                                                  .format(date),
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 13,
+                                                color: textGray,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: accentOrange.withOpacity(0.1),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Text(
+                                              rating.toStringAsFixed(1),
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: accentOrange,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Icon(Icons.star_rounded,
+                                                color: accentOrange, size: 18),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (review['comment'] != null &&
+                                      review['comment']
+                                          .toString()
+                                          .isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      review['comment'].toString(),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        height: 1.5,
+                                        color: textDark,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddReviewSheet,
         backgroundColor: primaryTeal,
@@ -362,7 +369,8 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
         setState(() => _isSubmitting = false);
         if (e.toString().contains("unique_user_salon_review")) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("You have already reviewed this salon.")),
+            const SnackBar(
+                content: Text("You have already reviewed this salon.")),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -402,7 +410,6 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
                 ),
               ),
               const SizedBox(height: 24),
-
               Text(
                 "Rate your experience",
                 style: GoogleFonts.poppins(
@@ -412,24 +419,23 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
                 ),
               ),
               const SizedBox(height: 24),
-
-              // Star rating picker
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(5, (index) {
                   return IconButton(
-                    onPressed: () => setState(() => _selectedRating = index + 1),
+                    onPressed: () =>
+                        setState(() => _selectedRating = index + 1),
                     icon: Icon(
-                      index < _selectedRating ? Icons.star_rounded : Icons.star_border_rounded,
+                      index < _selectedRating
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
                       color: accentOrange,
                       size: 40,
                     ),
                   );
                 }),
               ),
-
               const SizedBox(height: 24),
-
               TextField(
                 controller: _commentCtrl,
                 maxLines: 4,
@@ -446,9 +452,7 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
                   contentPadding: const EdgeInsets.all(16),
                 ),
               ),
-
               const SizedBox(height: 24),
-
               SizedBox(
                 width: double.infinity,
                 height: 56,
@@ -456,26 +460,27 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
                   onPressed: _isSubmitting ? null : _submitReview,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryTeal,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
                   child: _isSubmitting
                       ? const SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                    ),
-                  )
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                        )
                       : Text(
-                    "Submit Review",
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+                          "Submit Review",
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ],

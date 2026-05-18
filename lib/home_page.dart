@@ -25,24 +25,20 @@ class _HomePageState extends State<HomePage> {
   late final PageController _pageController;
   bool _isLoadingGPS = false;
 
-  // Search (only used on home)
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
   Timer? _debounce;
 
-  // Colors
   final Color primaryTeal = const Color(0xFF147D73);
   final Color accentOrange = const Color(0xFFF59E0B);
   final Color bgLight = const Color(0xFFF8FAFC);
   final Color textDark = const Color(0xFF1E293B);
   final Color textGray = const Color(0xFF64748B);
 
-  // User
   String? _userGender;
 
-  // Map
   final MapController _mapController = MapController();
-  LatLng _currentLocation = const LatLng(19.0760, 72.8777); // Default fallback
+  LatLng _currentLocation = const LatLng(19.0760, 72.8777);
   List<Marker> _shopMarkers = [];
 
   late Future<List<Map<String, dynamic>>> _salonsFuture;
@@ -54,10 +50,13 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _pageController = PageController();
     _searchController.addListener(_onSearchChanged);
-    // Show cached data instantly while the network resolves
+
     _salonsFuture = SalonRepository.instance
         .fetchSalons(gender: _userGender, search: '')
-        .then((list) { _cachedSalons = list; return list; });
+        .then((list) {
+      _cachedSalons = list;
+      return list;
+    });
     _initData();
   }
 
@@ -119,8 +118,8 @@ class _HomePageState extends State<HomePage> {
           _userGender = gender.toLowerCase() == 'male'
               ? 'Male'
               : gender.toLowerCase() == 'female'
-              ? 'Female'
-              : null;
+                  ? 'Female'
+                  : null;
         });
       }
     } catch (e) {
@@ -138,8 +137,6 @@ class _HomePageState extends State<HomePage> {
   Future<void> _fetchSalons(String search) async {
     final repo = SalonRepository.instance;
 
-    // Use search-specific method (skips cache) if there's a query;
-    // otherwise use the caching fetch so we always have data offline.
     final Future<List<Map<String, dynamic>>> future = search.trim().isNotEmpty
         ? repo.searchSalons(gender: _userGender, search: search)
         : repo.fetchSalons(gender: _userGender, search: '', limit: 20);
@@ -157,7 +154,7 @@ class _HomePageState extends State<HomePage> {
         }).catchError((e) {
           debugPrint('Salons fetch error: $e');
           if (mounted) setState(() => _isOffline = true);
-          // Return the stale cache so the UI isn't blank
+
           return _cachedSalons;
         });
       });
@@ -166,41 +163,41 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchShopMarkers() async {
     try {
-      final data = await SalonRepository.instance.fetchSalons(
-          gender: _userGender, search: '', limit: 100);
+      final data = await SalonRepository.instance
+          .fetchSalons(gender: _userGender, search: '', limit: 100);
 
       final markers = data
           .where((s) => s['latitude'] != null && s['longitude'] != null)
           .map((shop) => Marker(
-        point: LatLng(
-            double.tryParse(shop['latitude'].toString()) ?? 0.0,
-            double.tryParse(shop['longitude'].toString()) ?? 0.0
-        ),
-        width: 44,
-        height: 44,
-        child: GestureDetector(
-          onTap: () => _navigateToDetails(shop),
-          child: Container(
-            decoration: BoxDecoration(
-              color: primaryTeal,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2.5),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
+                point: LatLng(
+                    double.tryParse(shop['latitude'].toString()) ?? 0.0,
+                    double.tryParse(shop['longitude'].toString()) ?? 0.0),
+                width: 44,
+                height: 44,
+                child: GestureDetector(
+                  onTap: () => _navigateToDetails(shop),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: primaryTeal,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 6,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.storefront,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
                 ),
-              ],
-            ),
-            child: const Icon(
-              Icons.storefront,
-              color: Colors.white,
-              size: 24,
-            ),
-          ),
-        ),
-      )).toList();
+              ))
+          .toList();
 
       if (mounted) {
         setState(() => _shopMarkers = markers);
@@ -219,7 +216,8 @@ class _HomePageState extends State<HomePage> {
         permission = await Geolocator.requestPermission();
       }
 
-      if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
+      if (permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse) {
         Position position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.high,
@@ -248,7 +246,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  // 🟢 IMPORTANT: Robust distance calculation to prevent 0.0km glitch
   double _calculateDistance(dynamic latData, dynamic lngData) {
     if (latData == null || lngData == null) return 0.0;
 
@@ -260,7 +257,6 @@ class _HomePageState extends State<HomePage> {
     final from = _currentLocation;
     final to = LatLng(shopLat, shopLng);
 
-    // Calculate in meters first so small distances aren't rounded to 0
     final distanceInMeters = const Distance().distance(from, to);
     return distanceInMeters / 1000.0;
   }
@@ -302,16 +298,18 @@ class _HomePageState extends State<HomePage> {
       strokeWidth: 3,
       child: Stack(
         children: [
-          // ── Offline banner ────────────────────────────────────────────
           if (_isOffline)
             Positioned(
-              top: 0, left: 0, right: 0,
+              top: 0,
+              left: 0,
+              right: 0,
               child: SafeArea(
                 bottom: false,
                 child: Material(
                   color: Colors.amber.shade700,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
                     child: Row(
                       children: [
                         const Icon(Icons.wifi_off_rounded,
@@ -370,7 +368,10 @@ class _HomePageState extends State<HomePage> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: const [
-                      BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 5)),
+                      BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 12,
+                          offset: Offset(0, 5)),
                     ],
                   ),
                   child: TextField(
@@ -379,7 +380,8 @@ class _HomePageState extends State<HomePage> {
                     decoration: InputDecoration(
                       hintText: "Search barber or salon...",
                       hintStyle: TextStyle(color: textGray, fontSize: 15),
-                      prefixIcon: Icon(Icons.search, color: primaryTeal, size: 24),
+                      prefixIcon:
+                          Icon(Icons.search, color: primaryTeal, size: 24),
                       prefixIconConstraints: const BoxConstraints(minWidth: 54),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -428,7 +430,8 @@ class _HomePageState extends State<HomePage> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                  urlTemplate:
+                      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
                   subdomains: const ['a', 'b', 'c'],
                 ),
                 MarkerLayer(
@@ -455,7 +458,8 @@ class _HomePageState extends State<HomePage> {
                 mini: true,
                 backgroundColor: Colors.white,
                 elevation: 6,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
                 onPressed: _getCurrentLocation,
                 child: Icon(
                   Icons.my_location_rounded,
@@ -539,7 +543,8 @@ class _HomePageState extends State<HomePage> {
       future: _salonsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: SpinKitPulsingGrid(color: Color(0xFF147D73), size: 50.0));
+          return const Center(
+              child: SpinKitPulsingGrid(color: Color(0xFF147D73), size: 50.0));
         }
         if (snapshot.hasError) {
           return Center(child: Text("Error: ${snapshot.error}"));
@@ -568,7 +573,6 @@ class _HomePageState extends State<HomePage> {
   Widget _buildSalonCard(Map<String, dynamic> salon) {
     final distance = _calculateDistance(salon['latitude'], salon['longitude']);
 
-    // 🟢 Fetch the pre-calculated rating and total_reviews directly from the DB
     final double rating = (salon['rating'] as num?)?.toDouble() ?? 0.0;
     final int reviewCount = (salon['total_reviews'] as num?)?.toInt() ?? 0;
 
@@ -609,7 +613,8 @@ class _HomePageState extends State<HomePage> {
                         width: 100,
                         height: 100,
                         color: Colors.grey.shade200,
-                        child: const Icon(Icons.image_not_supported, size: 40, color: Colors.grey),
+                        child: const Icon(Icons.image_not_supported,
+                            size: 40, color: Colors.grey),
                       ),
                     ),
                   ),
@@ -618,14 +623,18 @@ class _HomePageState extends State<HomePage> {
                       top: 8,
                       left: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: accentOrange,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text(
                           "Popular",
-                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -652,7 +661,8 @@ class _HomePageState extends State<HomePage> {
                         Icon(Icons.star, color: accentOrange, size: 16),
                         Text(
                           " ${rating.toStringAsFixed(1)} ",
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         Text(
                           "($reviewCount)",
@@ -688,30 +698,39 @@ class _HomePageState extends State<HomePage> {
                       alignment: Alignment.centerRight,
                       child: SizedBox(
                         height: 36,
-                        child: isOpen ? ElevatedButton(
-                          onPressed: () => _navigateToDetails(salon),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryTeal,
-                            shape: const StadiumBorder(),
-                            elevation: 0,
-                          ),
-                          child: const Text(
-                            "Book Now",
-                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ) : Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Center(
-                            child: Text(
-                              "Closed",
-                              style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ),
+                        child: isOpen
+                            ? ElevatedButton(
+                                onPressed: () => _navigateToDetails(salon),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryTeal,
+                                  shape: const StadiumBorder(),
+                                  elevation: 0,
+                                ),
+                                child: const Text(
+                                  "Book Now",
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              )
+                            : Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "Closed",
+                                    style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -738,9 +757,12 @@ class _HomePageState extends State<HomePage> {
       },
       items: const [
         BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: "Home"),
-        BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: "Bookings"),
-        BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: "Inbox"),
-        BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Profile"),
+        BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_month), label: "Bookings"),
+        BottomNavigationBarItem(
+            icon: Icon(Icons.chat_bubble_outline), label: "Inbox"),
+        BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline), label: "Profile"),
       ],
     );
   }

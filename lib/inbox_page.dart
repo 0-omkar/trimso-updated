@@ -1,4 +1,3 @@
-// lib/inbox_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,7 +14,6 @@ class _InboxPageState extends State<InboxPage> {
   late Future<List<Map<String, dynamic>>> _messagesFuture;
   RealtimeChannel? _channel;
 
-  // Colors from HomePage / ProfilePage
   final Color primaryTeal = const Color(0xFF147D73);
   final Color accentOrange = const Color(0xFFF59E0B);
   final Color bgLight = const Color(0xFFF8FAFC);
@@ -44,22 +42,22 @@ class _InboxPageState extends State<InboxPage> {
     _channel = Supabase.instance.client
         .channel('inbox_messages_realtime')
         .onPostgresChanges(
-      event: PostgresChangeEvent.insert,
-      schema: 'public',
-      table: 'inbox_messages',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'user_id',
-        value: userId,
-      ),
-      callback: (payload) {
-        if (mounted) {
-          setState(() {
-            _messagesFuture = _fetchMessages();
-          });
-        }
-      },
-    )
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'inbox_messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (payload) {
+            if (mounted) {
+              setState(() {
+                _messagesFuture = _fetchMessages();
+              });
+            }
+          },
+        )
         .subscribe((status, error) {
       if (error != null) {
         debugPrint('Subscription error: $error');
@@ -114,8 +112,7 @@ class _InboxPageState extends State<InboxPage> {
     try {
       await Supabase.instance.client
           .from('inbox_messages')
-          .update({'is_read': true})
-          .eq('user_id', userId);
+          .update({'is_read': true}).eq('user_id', userId);
 
       setState(() {
         _messagesFuture = _fetchMessages();
@@ -271,11 +268,13 @@ class _InboxPageState extends State<InboxPage> {
                 });
               },
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 itemCount: messages.length,
                 itemBuilder: (context, index) {
                   final msg = messages[index];
-                  final salonData = msg['barber_shops'] as Map<String, dynamic>? ?? {};
+                  final salonData =
+                      msg['barber_shops'] as Map<String, dynamic>? ?? {};
                   final salonName = salonData['name'] ?? 'System';
                   final isRead = msg['is_read'] as bool;
                   final timeAgo = _formatTimeAgo(msg['created_at']);
@@ -294,7 +293,8 @@ class _InboxPageState extends State<InboxPage> {
                       ],
                       border: isRead
                           ? null
-                          : Border.all(color: primaryTeal.withOpacity(0.3), width: 1.2),
+                          : Border.all(
+                              color: primaryTeal.withOpacity(0.3), width: 1.2),
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -354,7 +354,9 @@ class _InboxPageState extends State<InboxPage> {
                                       msg["title"] ?? "Notification",
                                       style: GoogleFonts.poppins(
                                         fontSize: 16,
-                                        fontWeight: isRead ? FontWeight.w600 : FontWeight.w700,
+                                        fontWeight: isRead
+                                            ? FontWeight.w600
+                                            : FontWeight.w700,
                                         color: textDark,
                                       ),
                                     ),

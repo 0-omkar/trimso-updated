@@ -1,11 +1,10 @@
-// lib/admin_page.dart
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'barber_shop_details_page.dart';
-import 'login_page.dart'; // REQUIRED for forced logout routing
+import 'login_page.dart';
 
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
@@ -14,7 +13,8 @@ class AdminPage extends StatefulWidget {
   State<AdminPage> createState() => _AdminPageState();
 }
 
-class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMixin {
+class _AdminPageState extends State<AdminPage>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = "";
@@ -43,16 +43,17 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
     final nameCtrl = TextEditingController(text: user['full_name']);
     final userCtrl = TextEditingController(text: user['username']);
     final phoneCtrl = TextEditingController(text: user['phone']);
-    DateTime? selectedBirthday = user['birthday'] != null
-        ? DateTime.tryParse(user['birthday'])
-        : null;
+    DateTime? selectedBirthday =
+        user['birthday'] != null ? DateTime.tryParse(user['birthday']) : null;
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text("Edit User Details", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text("Edit User Details",
+              style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -61,7 +62,8 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                 const SizedBox(height: 12),
                 _buildEditField("Username", userCtrl, Icons.alternate_email),
                 const SizedBox(height: 12),
-                _buildEditField("Phone", phoneCtrl, Icons.phone_outlined, isPhone: true),
+                _buildEditField("Phone", phoneCtrl, Icons.phone_outlined,
+                    isPhone: true),
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -76,18 +78,22 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                       firstDate: DateTime(1940),
                       lastDate: DateTime.now(),
                     );
-                    if (date != null) setDialogState(() => selectedBirthday = date);
+                    if (date != null)
+                      setDialogState(() => selectedBirthday = date);
                   },
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("Cancel")),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryTeal,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
               ),
               onPressed: () async {
                 try {
@@ -95,15 +101,18 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                     'full_name': nameCtrl.text.trim(),
                     'username': userCtrl.text.trim(),
                     'phone': phoneCtrl.text.trim(),
-                    'birthday': selectedBirthday?.toIso8601String().split('T')[0],
+                    'birthday':
+                        selectedBirthday?.toIso8601String().split('T')[0],
                     'updated_at': DateTime.now().toIso8601String(),
                   }).eq('id', user['id']);
                   if (mounted) Navigator.pop(context);
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text("Error: $e")));
                 }
               },
-              child: const Text("Save Changes", style: TextStyle(color: Colors.white)),
+              child: const Text("Save Changes",
+                  style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -111,7 +120,9 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
     );
   }
 
-  Widget _buildEditField(String label, TextEditingController ctrl, IconData icon, {bool isPhone = false}) {
+  Widget _buildEditField(
+      String label, TextEditingController ctrl, IconData icon,
+      {bool isPhone = false}) {
     return TextField(
       controller: ctrl,
       keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
@@ -127,7 +138,8 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
     showModalBottomSheet(
       context: context,
       constraints: const BoxConstraints(maxWidth: 500),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -135,13 +147,16 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(user['full_name'] ?? "User Options",
-                  style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold)),
+                  style: GoogleFonts.poppins(
+                      fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
-              _buildActionTile(Icons.edit_note, "Edit Profile Info", primaryTeal, () {
+              _buildActionTile(
+                  Icons.edit_note, "Edit Profile Info", primaryTeal, () {
                 Navigator.pop(context);
                 _showEditUserDialog(user);
               }),
-              _buildActionTile(Icons.swap_horiz, "Change User Role", Colors.blue, () {
+              _buildActionTile(
+                  Icons.swap_horiz, "Change User Role", Colors.blue, () {
                 Navigator.pop(context);
                 _showRolePicker(user);
               }),
@@ -156,14 +171,18 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
     );
   }
 
-  Widget _buildActionTile(IconData icon, String title, Color color, VoidCallback onTap) {
+  Widget _buildActionTile(
+      IconData icon, String title, Color color, VoidCallback onTap) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+          decoration: BoxDecoration(
+              color: color.withOpacity(0.1), shape: BoxShape.circle),
           child: Icon(icon, color: color, size: 20)),
-      title: Text(title, style: GoogleFonts.poppins(fontWeight: FontWeight.w500, fontSize: 15)),
+      title: Text(title,
+          style:
+              GoogleFonts.poppins(fontWeight: FontWeight.w500, fontSize: 15)),
       onTap: onTap,
     );
   }
@@ -175,7 +194,9 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
         title: const Text("Confirm Suspension"),
         content: Text("Are you sure you want to suspend ${user['full_name']}?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel")),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text("Suspend", style: TextStyle(color: Colors.red)),
@@ -191,17 +212,24 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text("Select New Role", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        title: Text("Select New Role",
+            style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: roles.map((role) => ListTile(
-            title: Text(role.toUpperCase()),
-            trailing: user['user_type']?.toLowerCase() == role ? const Icon(Icons.check, color: Colors.green) : null,
-            onTap: () async {
-              await _supabase.from('profiles').update({'user_type': role}).eq('id', user['id']);
-              if (mounted) Navigator.pop(context);
-            },
-          )).toList(),
+          children: roles
+              .map((role) => ListTile(
+                    title: Text(role.toUpperCase()),
+                    trailing: user['user_type']?.toLowerCase() == role
+                        ? const Icon(Icons.check, color: Colors.green)
+                        : null,
+                    onTap: () async {
+                      await _supabase
+                          .from('profiles')
+                          .update({'user_type': role}).eq('id', user['id']);
+                      if (mounted) Navigator.pop(context);
+                    },
+                  ))
+              .toList(),
         ),
       ),
     );
@@ -237,7 +265,8 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
         icon: const Icon(Icons.add, color: Colors.white),
         label: Text(
           "New Shop",
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(
+              color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -257,7 +286,7 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),
-                    (route) => false,
+                (route) => false,
               );
             }
           },
@@ -266,15 +295,22 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       ],
       flexibleSpace: FlexibleSpaceBar(
         titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-        title: Text("Admin Panel", style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Colors.white)),
+        title: Text("Admin Panel",
+            style: GoogleFonts.poppins(
+                fontWeight: FontWeight.bold, color: Colors.white)),
         background: Stack(
           alignment: Alignment.center,
           children: [
-            Positioned(right: -20, top: -20, child: Icon(Icons.admin_panel_settings, size: 150, color: Colors.white.withOpacity(0.05))),
+            Positioned(
+                right: -20,
+                top: -20,
+                child: Icon(Icons.admin_panel_settings,
+                    size: 150, color: Colors.white.withOpacity(0.05))),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1000),
               child: Padding(
-                padding: EdgeInsets.only(top: isDesktop ? 80 : 60, left: 20, right: 20),
+                padding: EdgeInsets.only(
+                    top: isDesktop ? 80 : 60, left: 20, right: 20),
                 child: Row(children: [
                   _buildStatTile("Users", "profiles", isDesktop),
                   const SizedBox(width: 32),
@@ -297,14 +333,17 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              snapshot.connectionState == ConnectionState.waiting ? '...' : "${snapshot.data ?? 0}",
+              snapshot.connectionState == ConnectionState.waiting
+                  ? '...'
+                  : "${snapshot.data ?? 0}",
               style: TextStyle(
                 color: primaryTeal,
                 fontSize: isDesktop ? 28 : 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(label,
+                style: const TextStyle(color: Colors.white70, fontSize: 12)),
           ],
         );
       },
@@ -331,7 +370,9 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                     prefixIcon: Icon(Icons.search, color: primaryTeal),
                     filled: true,
                     fillColor: Colors.grey[100],
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -357,7 +398,9 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _supabase.from('profiles').stream(primaryKey: ['id']),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return Center(child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
+        if (!snapshot.hasData)
+          return Center(
+              child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
         final filtered = snapshot.data!.where((u) {
           final name = (u['full_name'] ?? "").toLowerCase();
           final type = (u['user_type'] ?? "").toLowerCase();
@@ -394,24 +437,31 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                 border: Border.all(color: Colors.grey.shade100),
               ),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
                 onTap: () => _showUserActionSheet(user),
                 leading: CircleAvatar(
                   radius: 24,
                   backgroundColor: primaryTeal.withOpacity(0.12),
                   child: Text(
                     user['full_name']?[0].toUpperCase() ?? "U",
-                    style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold, fontSize: 18),
+                    style: TextStyle(
+                        color: primaryTeal,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18),
                   ),
                 ),
                 title: Text(
                   user['full_name'] ?? "No Name",
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
+                  style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600, fontSize: 15),
                 ),
                 subtitle: Text(
                   user['user_type'] ?? "Customer",
-                  style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey.shade600),
+                  style: GoogleFonts.poppins(
+                      fontSize: 13, color: Colors.grey.shade600),
                 ),
                 trailing: _buildRoleBadge(user['user_type']),
               ),
@@ -426,8 +476,12 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _supabase.from('barber_shops').stream(primaryKey: ['id']),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return Center(child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
-        final filtered = snapshot.data!.where((s) => s['name'].toLowerCase().contains(_searchQuery)).toList();
+        if (!snapshot.hasData)
+          return Center(
+              child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
+        final filtered = snapshot.data!
+            .where((s) => s['name'].toLowerCase().contains(_searchQuery))
+            .toList();
 
         int crossAxisCount = size.width > 1000 ? 3 : (size.width > 600 ? 2 : 1);
 
@@ -459,11 +513,15 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                 border: Border.all(color: Colors.grey.shade100),
               ),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => BarberShopDetailsPage(shopId: shop['id'])),
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          BarberShopDetailsPage(shopId: shop['id'])),
                 ),
                 leading: Hero(
                   tag: 'shop_img_${shop['id']}',
@@ -473,31 +531,43 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       color: Colors.grey[100],
-                      image: (shop['image_urls'] != null && (shop['image_urls'] as List).isNotEmpty)
-                          ? DecorationImage(image: NetworkImage(shop['image_urls'][0]), fit: BoxFit.cover)
+                      image: (shop['image_urls'] != null &&
+                              (shop['image_urls'] as List).isNotEmpty)
+                          ? DecorationImage(
+                              image: NetworkImage(shop['image_urls'][0]),
+                              fit: BoxFit.cover)
                           : null,
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))
+                        BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2))
                       ],
                     ),
-                    child: (shop['image_urls'] == null || (shop['image_urls'] as List).isEmpty)
-                        ? Icon(Icons.storefront, color: primaryTeal.withOpacity(0.6))
+                    child: (shop['image_urls'] == null ||
+                            (shop['image_urls'] as List).isEmpty)
+                        ? Icon(Icons.storefront,
+                            color: primaryTeal.withOpacity(0.6))
                         : null,
                   ),
                 ),
                 title: Text(
                   shop['name'],
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
+                  style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600, fontSize: 15),
                 ),
                 subtitle: Text(
                   shop['address'] ?? "No Address",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey.shade600),
+                  style: GoogleFonts.poppins(
+                      fontSize: 13, color: Colors.grey.shade600),
                 ),
                 trailing: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: primaryTeal.withOpacity(0.1), shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                      color: primaryTeal.withOpacity(0.1),
+                      shape: BoxShape.circle),
                   child: Icon(Icons.edit_rounded, color: primaryTeal, size: 20),
                 ),
               ),
@@ -513,11 +583,13 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       future: _fetchShopRevenues(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: SpinKitPulsingGrid(color: Color(0xFF147D73), size: 50.0));
+          return const Center(
+              child: SpinKitPulsingGrid(color: Color(0xFF147D73), size: 50.0));
         }
 
         if (snapshot.hasError) {
-          return Center(child: Text("Error loading revenue: ${snapshot.error}"));
+          return Center(
+              child: Text("Error loading revenue: ${snapshot.error}"));
         }
 
         final revenues = snapshot.data ?? [];
@@ -555,18 +627,23 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
               ),
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
                 leading: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [primaryTeal.withOpacity(0.15), primaryTeal.withOpacity(0.05)],
+                      colors: [
+                        primaryTeal.withOpacity(0.15),
+                        primaryTeal.withOpacity(0.05)
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.storefront_rounded, color: Color(0xFF147D73), size: 28),
+                  child: const Icon(Icons.storefront_rounded,
+                      color: Color(0xFF147D73), size: 28),
                 ),
                 title: Text(
                   shop['name'] ?? 'Unnamed Salon',
@@ -602,11 +679,10 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       },
     );
   }
+
   Future<List<Map<String, dynamic>>> _fetchShopRevenues() async {
     try {
-      final shopsRes = await _supabase
-          .from('barber_shops')
-          .select('id, name');
+      final shopsRes = await _supabase.from('barber_shops').select('id, name');
 
       final List<Map<String, dynamic>> result = [];
 
@@ -634,13 +710,15 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
         });
       }
 
-      result.sort((a, b) => (b['revenue'] as double).compareTo(a['revenue'] as double));
+      result.sort(
+          (a, b) => (b['revenue'] as double).compareTo(a['revenue'] as double));
       return result;
     } catch (e) {
       debugPrint("Error fetching shop revenues: $e");
       return [];
     }
   }
+
   Widget _buildRoleBadge(String? role) {
     Color color = role?.toLowerCase() == 'admin'
         ? Colors.red
@@ -653,7 +731,8 @@ class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMix
       ),
       child: Text(
         role ?? 'Customer',
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+        style:
+            TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
       ),
     );
   }
