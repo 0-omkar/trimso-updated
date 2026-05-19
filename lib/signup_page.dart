@@ -111,7 +111,7 @@ class _SignUpPageState extends State<SignUpPage> {
   Future<void> _facebookSignUp() async {
     setState(() => _isLoading = true);
     try {
-      final redirectTo = kIsWeb ? null : 'com.example.test1://login-callback/';
+      final redirectTo = kIsWeb ? null : 'com.app.trimso://login-callback/';
       await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.facebook,
         redirectTo: redirectTo,

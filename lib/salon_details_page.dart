@@ -684,7 +684,9 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
     }
 
     _razorpayKey = dotenv.env['RAZORPAY_KEY'] ?? '';
-    assert(_razorpayKey.isNotEmpty, 'RAZORPAY_KEY is missing from .env');
+    if (_razorpayKey.isEmpty) {
+      debugPrint('⚠️ RAZORPAY_KEY is missing from .env — payments will be disabled.');
+    }
 
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
