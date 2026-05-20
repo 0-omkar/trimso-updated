@@ -150,7 +150,7 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.mark_as_unread_outlined,
-                      size: 80, color: textGray.withOpacity(0.3)),
+                      size: 80, color: textGray.withValues(alpha: 0.3)),
                   const SizedBox(height: 16),
                   Text(
                     "No notifications yet",
@@ -208,14 +208,14 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
+                                  color: Colors.black.withValues(alpha: 0.04),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4))
                             ],
                             border: Border.all(
                                 color: isRead
                                     ? Colors.transparent
-                                    : primaryTeal.withOpacity(0.2)),
+                                    : primaryTeal.withValues(alpha: 0.2)),
                           ),
                           child: Row(
                             children: [
@@ -224,7 +224,7 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                                 decoration: BoxDecoration(
                                   color: isRead
                                       ? bgLight
-                                      : primaryTeal.withOpacity(0.1),
+                                      : primaryTeal.withValues(alpha: 0.1),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -256,7 +256,8 @@ class _OwnerInboxPageState extends State<OwnerInboxPage> {
                                       _formatTimeAgo(msg['created_at']),
                                       style: TextStyle(
                                           fontSize: 11,
-                                          color: textGray.withOpacity(0.7)),
+                                          color:
+                                              textGray.withValues(alpha: 0.7)),
                                     ),
                                   ],
                                 ),

@@ -78,8 +78,9 @@ class _AdminPageState extends State<AdminPage>
                       firstDate: DateTime(1940),
                       lastDate: DateTime.now(),
                     );
-                    if (date != null)
+                    if (date != null) {
                       setDialogState(() => selectedBirthday = date);
+                    }
                   },
                 ),
               ],
@@ -178,7 +179,7 @@ class _AdminPageState extends State<AdminPage>
       leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-              color: color.withOpacity(0.1), shape: BoxShape.circle),
+              color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
           child: Icon(icon, color: color, size: 20)),
       title: Text(title,
           style:
@@ -305,7 +306,7 @@ class _AdminPageState extends State<AdminPage>
                 right: -20,
                 top: -20,
                 child: Icon(Icons.admin_panel_settings,
-                    size: 150, color: Colors.white.withOpacity(0.05))),
+                    size: 150, color: Colors.white.withValues(alpha: 0.05))),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1000),
               child: Padding(
@@ -398,9 +399,10 @@ class _AdminPageState extends State<AdminPage>
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _supabase.from('profiles').stream(primaryKey: ['id']),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
+        if (!snapshot.hasData) {
           return Center(
               child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
+        }
         final filtered = snapshot.data!.where((u) {
           final name = (u['full_name'] ?? "").toLowerCase();
           final type = (u['user_type'] ?? "").toLowerCase();
@@ -429,7 +431,7 @@ class _AdminPageState extends State<AdminPage>
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -444,7 +446,7 @@ class _AdminPageState extends State<AdminPage>
                 onTap: () => _showUserActionSheet(user),
                 leading: CircleAvatar(
                   radius: 24,
-                  backgroundColor: primaryTeal.withOpacity(0.12),
+                  backgroundColor: primaryTeal.withValues(alpha: 0.12),
                   child: Text(
                     user['full_name']?[0].toUpperCase() ?? "U",
                     style: TextStyle(
@@ -476,9 +478,10 @@ class _AdminPageState extends State<AdminPage>
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _supabase.from('barber_shops').stream(primaryKey: ['id']),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
+        if (!snapshot.hasData) {
           return Center(
               child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
+        }
         final filtered = snapshot.data!
             .where((s) => s['name'].toLowerCase().contains(_searchQuery))
             .toList();
@@ -505,7 +508,7 @@ class _AdminPageState extends State<AdminPage>
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 12,
                     offset: const Offset(0, 6),
                   ),
@@ -539,7 +542,7 @@ class _AdminPageState extends State<AdminPage>
                           : null,
                       boxShadow: [
                         BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withValues(alpha: 0.1),
                             blurRadius: 4,
                             offset: const Offset(0, 2))
                       ],
@@ -547,7 +550,7 @@ class _AdminPageState extends State<AdminPage>
                     child: (shop['image_urls'] == null ||
                             (shop['image_urls'] as List).isEmpty)
                         ? Icon(Icons.storefront,
-                            color: primaryTeal.withOpacity(0.6))
+                            color: primaryTeal.withValues(alpha: 0.6))
                         : null,
                   ),
                 ),
@@ -566,7 +569,7 @@ class _AdminPageState extends State<AdminPage>
                 trailing: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                      color: primaryTeal.withOpacity(0.1),
+                      color: primaryTeal.withValues(alpha: 0.1),
                       shape: BoxShape.circle),
                   child: Icon(Icons.edit_rounded, color: primaryTeal, size: 20),
                 ),
@@ -619,7 +622,7 @@ class _AdminPageState extends State<AdminPage>
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 14,
                     offset: const Offset(0, 6),
                   ),
@@ -634,8 +637,8 @@ class _AdminPageState extends State<AdminPage>
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        primaryTeal.withOpacity(0.15),
-                        primaryTeal.withOpacity(0.05)
+                        primaryTeal.withValues(alpha: 0.15),
+                        primaryTeal.withValues(alpha: 0.05)
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -726,7 +729,7 @@ class _AdminPageState extends State<AdminPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(

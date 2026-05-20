@@ -261,12 +261,12 @@ class _InputFieldState extends State<_InputField> {
             : null,
         hintText: widget.hint,
         hintStyle: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.5), fontSize: 14),
+            color: Colors.white.withValues(alpha: 0.5), fontSize: 14),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
+        fillColor: Colors.white.withValues(alpha: 0.1),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2))),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Colors.white, width: 1.5)),

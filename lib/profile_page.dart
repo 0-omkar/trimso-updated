@@ -283,7 +283,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   CircleAvatar(
                     radius: 50,
-                    backgroundColor: primaryTeal.withOpacity(0.1),
+                    backgroundColor: primaryTeal.withValues(alpha: 0.1),
                     backgroundImage: _userData?['avatar_url'] != null
                         ? NetworkImage(_userData!['avatar_url'])
                         : null,
@@ -346,7 +346,7 @@ class _ProfilePageState extends State<ProfilePage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: (color ?? primaryTeal).withOpacity(0.06),
+            color: (color ?? primaryTeal).withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -358,7 +358,7 @@ class _ProfilePageState extends State<ProfilePage> {
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: (color ?? primaryTeal).withOpacity(0.1),
+            color: (color ?? primaryTeal).withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
@@ -378,7 +378,7 @@ class _ProfilePageState extends State<ProfilePage> {
         trailing: Icon(
           Icons.arrow_forward_ios_rounded,
           size: 16,
-          color: color?.withOpacity(0.5) ?? const Color(0xFF94A3B8),
+          color: color?.withValues(alpha: 0.5) ?? const Color(0xFF94A3B8),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

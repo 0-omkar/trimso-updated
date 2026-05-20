@@ -8,13 +8,11 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
-import 'package:uuid/uuid.dart';
 
 import 'login_page.dart';
 import 'home_page.dart';
 import 'owner_home_page.dart';
 import 'fill_profile_page.dart';
-import 'admin_page.dart';
 import 'firebase_options.dart';
 import 'admin_dashboard.dart';
 

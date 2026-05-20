@@ -253,8 +253,8 @@ class _InputFieldState extends State<_InputField> {
       style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
       cursorColor: Colors.white,
       decoration: InputDecoration(
-        prefixIcon:
-            Icon(widget.icon, color: Colors.white.withOpacity(0.7), size: 22),
+        prefixIcon: Icon(widget.icon,
+            color: Colors.white.withValues(alpha: 0.7), size: 22),
         suffixIcon: widget.isPassword
             ? IconButton(
                 icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
@@ -264,12 +264,12 @@ class _InputFieldState extends State<_InputField> {
             : null,
         hintText: widget.hint,
         hintStyle: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.5), fontSize: 14),
+            color: Colors.white.withValues(alpha: 0.5), fontSize: 14),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
+        fillColor: Colors.white.withValues(alpha: 0.1),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2))),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Colors.white, width: 1.5)),
@@ -283,7 +283,9 @@ class _SocialIcon extends StatelessWidget {
   final Color? color;
   final VoidCallback? onTap;
 
-  const _SocialIcon(this.url, {this.color, this.onTap});
+  const _SocialIcon(this.url)
+      : onTap = null,
+        color = null;
 
   @override
   Widget build(BuildContext context) {
@@ -294,9 +296,9 @@ class _SocialIcon extends StatelessWidget {
         height: 55,
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: Colors.white.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.2))),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.2))),
         child: SvgPicture.string(url,
             colorFilter: color != null
                 ? ColorFilter.mode(color!, BlendMode.srcIn)

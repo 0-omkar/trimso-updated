@@ -219,7 +219,7 @@ class _BookingListState extends State<BookingList> {
                 ? Icons.event_busy_outlined
                 : Icons.history,
             size: 90,
-            color: textGray.withOpacity(0.4),
+            color: textGray.withValues(alpha: 0.4),
           ),
           const SizedBox(height: 20),
           Text(
@@ -240,7 +240,7 @@ class _BookingListState extends State<BookingList> {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: textGray.withOpacity(0.8),
+              color: textGray.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -662,14 +662,14 @@ class BookingCard extends StatelessWidget {
       statusBgColor = Colors.red.shade50;
     } else if (isCompleted) {
       statusColor = textGray;
-      statusBgColor = textGray.withOpacity(0.12);
+      statusBgColor = textGray.withValues(alpha: 0.12);
     } else if (isAccepted) {
       statusColor = primaryTeal;
-      statusBgColor = primaryTeal.withOpacity(0.12);
+      statusBgColor = primaryTeal.withValues(alpha: 0.12);
       statusText = "ACCEPTED";
     } else {
       statusColor = accentOrange;
-      statusBgColor = accentOrange.withOpacity(0.12);
+      statusBgColor = accentOrange.withValues(alpha: 0.12);
       statusText = "PENDING";
     }
 
@@ -706,7 +706,7 @@ class BookingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -907,10 +907,10 @@ class BookingCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.1),
+                            color: Colors.blue.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
-                            border:
-                                Border.all(color: Colors.blue.withOpacity(0.3)),
+                            border: Border.all(
+                                color: Colors.blue.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -937,10 +937,10 @@ class BookingCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: primaryTeal.withOpacity(0.1),
+                            color: primaryTeal.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
-                            border:
-                                Border.all(color: primaryTeal.withOpacity(0.3)),
+                            border: Border.all(
+                                color: primaryTeal.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -1002,7 +1002,7 @@ class BookingCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () => _showRescheduleDialog(context),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryTeal.withOpacity(0.1),
+                      backgroundColor: primaryTeal.withValues(alpha: 0.1),
                       foregroundColor: primaryTeal,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 12),

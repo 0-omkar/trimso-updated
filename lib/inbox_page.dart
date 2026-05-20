@@ -232,7 +232,7 @@ class _InboxPageState extends State<InboxPage> {
                           Icon(
                             Icons.inbox_outlined,
                             size: 90,
-                            color: textGray.withOpacity(0.4),
+                            color: textGray.withValues(alpha: 0.4),
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -249,7 +249,7 @@ class _InboxPageState extends State<InboxPage> {
                             textAlign: TextAlign.center,
                             style: GoogleFonts.poppins(
                               fontSize: 14,
-                              color: textGray.withOpacity(0.8),
+                              color: textGray.withValues(alpha: 0.8),
                             ),
                           ),
                         ],
@@ -286,7 +286,7 @@ class _InboxPageState extends State<InboxPage> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -294,7 +294,8 @@ class _InboxPageState extends State<InboxPage> {
                       border: isRead
                           ? null
                           : Border.all(
-                              color: primaryTeal.withOpacity(0.3), width: 1.2),
+                              color: primaryTeal.withValues(alpha: 0.3),
+                              width: 1.2),
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -335,8 +336,8 @@ class _InboxPageState extends State<InboxPage> {
                               CircleAvatar(
                                 radius: 26,
                                 backgroundColor: isRead
-                                    ? textGray.withOpacity(0.12)
-                                    : primaryTeal.withOpacity(0.15),
+                                    ? textGray.withValues(alpha: 0.12)
+                                    : primaryTeal.withValues(alpha: 0.15),
                                 child: Icon(
                                   isRead
                                       ? Icons.check_circle_outline

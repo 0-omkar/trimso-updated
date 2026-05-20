@@ -87,7 +87,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       errorBuilder: (context, error, stackTrace) => Icon(
                         Icons.lock_open_rounded,
                         size: 100,
-                        color: primaryTeal.withOpacity(0.2),
+                        color: primaryTeal.withValues(alpha: 0.2),
                       ),
                     ),
                     SizedBox(height: size.height * 0.04),
@@ -129,7 +129,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryTeal,
                           elevation: 4,
-                          shadowColor: primaryTeal.withOpacity(0.4),
+                          shadowColor: primaryTeal.withValues(alpha: 0.4),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16)),
                         ),

@@ -328,10 +328,10 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: accentOrange.withOpacity(0.1),
+                        color: accentOrange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
-                        border:
-                            Border.all(color: accentOrange.withOpacity(0.3)),
+                        border: Border.all(
+                            color: accentOrange.withValues(alpha: 0.3)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,7 +378,7 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
                                     border: Border.all(
-                                        color: textGray.withOpacity(0.5)),
+                                        color: textGray.withValues(alpha: 0.5)),
                                     borderRadius: BorderRadius.circular(4)),
                                 child: Text(
                                   widget.salon['offer_coupon_code'] ?? '',
@@ -425,10 +425,10 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: accentOrange.withOpacity(0.1),
+                        color: accentOrange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
-                        border:
-                            Border.all(color: accentOrange.withOpacity(0.3)),
+                        border: Border.all(
+                            color: accentOrange.withValues(alpha: 0.3)),
                       ),
                       child: Text(
                         widget.salon['today_offer'].toString(),
@@ -525,7 +525,7 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
             children: [
               CircleAvatar(
                   radius: 16,
-                  backgroundColor: primaryTeal.withOpacity(0.1),
+                  backgroundColor: primaryTeal.withValues(alpha: 0.1),
                   child: Text(name[0].toUpperCase(),
                       style: TextStyle(
                           color: primaryTeal, fontWeight: FontWeight.bold))),
@@ -558,8 +558,9 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-                color:
-                    isPrimary ? primaryTeal.withOpacity(0.1) : Colors.grey[50],
+                color: isPrimary
+                    ? primaryTeal.withValues(alpha: 0.1)
+                    : Colors.grey[50],
                 shape: BoxShape.circle),
             child: Icon(icon, color: isPrimary ? primaryTeal : textDark),
           ),
@@ -685,7 +686,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
     _razorpayKey = dotenv.env['RAZORPAY_KEY'] ?? '';
     if (_razorpayKey.isEmpty) {
-      debugPrint('⚠️ RAZORPAY_KEY is missing from .env — payments will be disabled.');
+      debugPrint(
+          '⚠️ RAZORPAY_KEY is missing from .env — payments will be disabled.');
     }
 
     _razorpay = Razorpay();
@@ -910,11 +912,12 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
           .from('services')
           .select()
           .eq('salon_id', widget.salon['id']);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _services = List<Map<String, dynamic>>.from(response);
           _isLoadingServices = false;
         });
+      }
     } catch (e) {
       if (mounted) setState(() => _isLoadingServices = false);
     }
@@ -926,11 +929,12 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
           .from('staff')
           .select()
           .eq('salon_id', widget.salon['id']);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _staff = List<Map<String, dynamic>>.from(response);
           _isLoadingStaff = false;
         });
+      }
     } catch (e) {
       if (mounted) setState(() => _isLoadingStaff = false);
     }
@@ -1050,10 +1054,12 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       serviceNames.add(service['name'] as String);
     }
     String finalServiceName = serviceNames.join(', ');
-    if (_appliedCouponCode != null)
+    if (_appliedCouponCode != null) {
       finalServiceName += ' [Code: $_appliedCouponCode]';
-    if (_selectedStaff != null)
+    }
+    if (_selectedStaff != null) {
       finalServiceName += ' (with ${_selectedStaff!["name"]})';
+    }
 
     final double effectiveDiscount =
         _appliedDiscount > totalPrice ? totalPrice : _appliedDiscount;
@@ -1213,10 +1219,12 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
       serviceNames.add(service['name'] as String);
     }
     String finalServiceName = serviceNames.join(', ');
-    if (_appliedCouponCode != null)
+    if (_appliedCouponCode != null) {
       finalServiceName += ' [Code: $_appliedCouponCode]';
-    if (_selectedStaff != null)
+    }
+    if (_selectedStaff != null) {
       finalServiceName += ' (with ${_selectedStaff!["name"]})';
+    }
 
     final double effectiveDiscount =
         _appliedDiscount > totalPrice ? totalPrice : _appliedDiscount;
@@ -1526,8 +1534,8 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                                       vertical: 8),
                                               decoration: BoxDecoration(
                                                 color: isSelected
-                                                    ? primaryTeal
-                                                        .withOpacity(0.1)
+                                                    ? primaryTeal.withValues(
+                                                        alpha: 0.1)
                                                     : Colors.white,
                                                 border: Border.all(
                                                     color: isSelected
@@ -1574,7 +1582,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                   horizontal: 14, vertical: 12),
                               decoration: BoxDecoration(
                                 color: _selectedStaff == null
-                                    ? primaryTeal.withOpacity(0.08)
+                                    ? primaryTeal.withValues(alpha: 0.08)
                                     : Colors.white,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
@@ -1589,7 +1597,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                   CircleAvatar(
                                     radius: 20,
                                     backgroundColor:
-                                        primaryTeal.withOpacity(0.1),
+                                        primaryTeal.withValues(alpha: 0.1),
                                     child: Icon(Icons.shuffle_rounded,
                                         color: primaryTeal, size: 18),
                                   ),
@@ -1628,7 +1636,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                     horizontal: 14, vertical: 12),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? primaryTeal.withOpacity(0.08)
+                                      ? primaryTeal.withValues(alpha: 0.08)
                                       : Colors.white,
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
@@ -1643,7 +1651,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                                     CircleAvatar(
                                       radius: 20,
                                       backgroundColor:
-                                          primaryTeal.withOpacity(0.12),
+                                          primaryTeal.withValues(alpha: 0.12),
                                       backgroundImage: member['photo_url'] !=
                                               null
                                           ? NetworkImage(member['photo_url'])
@@ -1721,7 +1729,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                             padding: const EdgeInsets.all(12),
                             margin: const EdgeInsets.only(bottom: 12, top: 4),
                             decoration: BoxDecoration(
-                                color: primaryTeal.withOpacity(0.1),
+                                color: primaryTeal.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12)),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1798,10 +1806,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: accentOrange.withOpacity(0.08),
+                                color: accentOrange.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                    color: accentOrange.withOpacity(0.2)),
+                                    color: accentOrange.withValues(alpha: 0.2)),
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -1878,10 +1886,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.1),
+                                color: Colors.green.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                    color: Colors.green.withOpacity(0.3)),
+                                    color: Colors.green.withValues(alpha: 0.3)),
                               ),
                               child: Row(
                                 children: [
@@ -1953,10 +1961,10 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                               padding: const EdgeInsets.all(10),
                               margin: const EdgeInsets.symmetric(vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.05),
+                                color: Colors.green.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                    color: Colors.green.withOpacity(0.1)),
+                                    color: Colors.green.withValues(alpha: 0.1)),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2059,7 +2067,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 4)),
         ],
@@ -2209,7 +2217,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                 bgColor = primaryTeal;
                 borderColor = primaryTeal;
                 timeColor = Colors.white;
-                statusColor = Colors.white.withOpacity(0.85);
+                statusColor = Colors.white.withValues(alpha: 0.85);
                 statusText = 'Selected';
               } else if (isFullyBooked || isPast) {
                 bgColor = Colors.grey[100]!;
@@ -2220,7 +2228,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                 opacity = 0.5;
               } else if (isBusy) {
                 bgColor = amberBg;
-                borderColor = const Color(0xFFF59E0B).withOpacity(0.4);
+                borderColor = const Color(0xFFF59E0B).withValues(alpha: 0.4);
                 timeColor = amberText;
                 statusColor = amberText;
                 statusText = '${maxCap - count} left';
@@ -2263,7 +2271,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: primaryTeal.withOpacity(0.25),
+                                color: primaryTeal.withValues(alpha: 0.25),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               )
@@ -2321,7 +2329,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
               : Border.all(color: Colors.transparent),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4)),
           ],
@@ -2362,10 +2370,11 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
 
   Widget _buildBottomPayBar(double total) {
     String payMethodText = "PAY USING\n";
-    if (_selectedPaymentMethod == 'razorpay')
+    if (_selectedPaymentMethod == 'razorpay') {
       payMethodText += "Pay Online";
-    else
+    } else {
       payMethodText += "Cash at Salon";
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -2373,7 +2382,7 @@ class _BookingBottomSheetState extends State<_BookingBottomSheet> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 20,
               offset: const Offset(0, -5))
         ],

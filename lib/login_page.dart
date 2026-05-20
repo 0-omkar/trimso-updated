@@ -14,7 +14,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   static const Color primaryTeal = Color(0xFF147D73);
   static const Color lightTeal = Color(0xFF34D195);
@@ -70,7 +70,7 @@ class _LoginPageState extends State<LoginPage> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Icon(Icons.call_split_rounded,
@@ -89,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
                         "Welcome back! Please login to continue",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           fontSize: 14,
                         ),
                       ),
@@ -133,16 +133,17 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           Expanded(
                               child: Divider(
-                                  color: Colors.white.withOpacity(0.3))),
+                                  color: Colors.white.withValues(alpha: 0.3))),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Text("or",
                                 style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7))),
+                                    color:
+                                        Colors.white.withValues(alpha: 0.7))),
                           ),
                           Expanded(
                               child: Divider(
-                                  color: Colors.white.withOpacity(0.3))),
+                                  color: Colors.white.withValues(alpha: 0.3))),
                         ],
                       ),
                       const SizedBox(height: 30),
@@ -166,7 +167,8 @@ class _LoginPageState extends State<LoginPage> {
                                 color: Colors.white),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.black.withOpacity(0.2),
+                            backgroundColor:
+                                Colors.black.withValues(alpha: 0.2),
                             elevation: 0,
                             shape: const StadiumBorder(),
                           ),
@@ -184,7 +186,7 @@ class _LoginPageState extends State<LoginPage> {
                           TextSpan(
                             text: "Don't have an account? ",
                             style: GoogleFonts.poppins(
-                                color: Colors.white.withOpacity(0.8),
+                                color: Colors.white.withValues(alpha: 0.8),
                                 fontSize: 14),
                             children: [
                               TextSpan(

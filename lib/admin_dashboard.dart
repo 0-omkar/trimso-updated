@@ -362,14 +362,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: primaryTeal.withOpacity(0.28),
+                                color: primaryTeal.withValues(alpha: 0.28),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
                             ]
                           : [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.06),
+                                color: Colors.black.withValues(alpha: 0.06),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -499,7 +499,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               borderRadius: BorderRadius.circular(20),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
+                                  color: Colors.black.withValues(alpha: 0.04),
                                   blurRadius: 16,
                                   offset: const Offset(0, 8),
                                 ),
@@ -557,7 +557,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                       gradient: LinearGradient(
                                                         colors: [
                                                           primaryTeal
-                                                              .withOpacity(0.6),
+                                                              .withValues(
+                                                                  alpha: 0.6),
                                                           primaryTeal
                                                         ],
                                                         begin: Alignment
@@ -705,19 +706,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
       curve: Curves.easeOut,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.white, color.withOpacity(0.04)],
+          colors: [Colors.white, color.withValues(alpha: 0.04)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.08),
+            color: color.withValues(alpha: 0.08),
             blurRadius: 15,
             offset: const Offset(0, 6),
           ),
         ],
-        border: Border.all(color: color.withOpacity(0.15), width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.15), width: 1.5),
       ),
       child: Padding(
         padding: EdgeInsets.all((width * 0.04).clamp(16.0, 24.0)),
@@ -731,7 +732,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
+                    color: color.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon,

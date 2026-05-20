@@ -1318,7 +1318,9 @@ class _BarberDashboardPageState extends State<BarberDashboardPage> {
               ),
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty ||
-                    priceCtrl.text.trim().isEmpty) return;
+                    priceCtrl.text.trim().isEmpty) {
+                  return;
+                }
 
                 final serviceData = {
                   'salon_id': _shopData!['id'],

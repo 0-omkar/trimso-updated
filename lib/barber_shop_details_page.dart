@@ -341,10 +341,11 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoadingData)
+    if (_isLoadingData) {
       return const Scaffold(
           body: Center(
               child: SpinKitPulsingGrid(color: primaryTeal, size: 50.0)));
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -369,7 +370,7 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
               _buildSectionTitle("Salon Type"),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _selectedGenderType,
+                initialValue: _selectedGenderType,
                 decoration: _inputDecoration("Select Type"),
                 items: _genderOptions
                     .map((t) => DropdownMenuItem(value: t, child: Text(t)))

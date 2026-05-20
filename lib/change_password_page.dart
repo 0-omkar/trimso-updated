@@ -97,7 +97,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     Text(
                       "Your new password must be different from previously used passwords.",
                       style: GoogleFonts.poppins(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 14,
                       ),
                     ),
@@ -162,7 +162,7 @@ class _GlassPasswordFieldState extends State<_GlassPasswordField> {
       decoration: InputDecoration(
         hintText: widget.hint,
         hintStyle: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.5), fontSize: 14),
+            color: Colors.white.withValues(alpha: 0.5), fontSize: 14),
         prefixIcon:
             const Icon(Icons.lock_outline, color: Colors.white70, size: 22),
         suffixIcon: IconButton(
@@ -171,10 +171,10 @@ class _GlassPasswordFieldState extends State<_GlassPasswordField> {
           onPressed: () => setState(() => _obscure = !_obscure),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
+        fillColor: Colors.white.withValues(alpha: 0.1),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2))),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: const BorderSide(color: Colors.white, width: 1.5)),

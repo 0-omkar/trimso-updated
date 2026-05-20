@@ -151,7 +151,7 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                       children: [
                         CircleAvatar(
                           radius: 28,
-                          backgroundColor: primaryTeal.withOpacity(0.12),
+                          backgroundColor: primaryTeal.withValues(alpha: 0.12),
                           child: Icon(
                             Icons.notifications_active_rounded,
                             color: primaryTeal,
@@ -202,7 +202,7 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -228,7 +228,7 @@ class _MessageDetailPageState extends State<MessageDetailPage> {
                   color: Colors.white,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 12,
                       offset: const Offset(0, -4),
                     ),

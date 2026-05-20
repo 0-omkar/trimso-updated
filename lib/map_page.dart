@@ -127,11 +127,13 @@ class _MapPickerPageState extends State<MapPickerPage> {
           final addr = data['address'];
           List<String> parts = [];
 
-          if (addr['house_number'] != null)
+          if (addr['house_number'] != null) {
             parts.add(addr['house_number'].toString());
+          }
           if (addr['road'] != null) parts.add(addr['road'].toString());
-          if (addr['neighbourhood'] != null)
+          if (addr['neighbourhood'] != null) {
             parts.add(addr['neighbourhood'].toString());
+          }
           if (addr['suburb'] != null) parts.add(addr['suburb'].toString());
 
           final city = addr['city'] ?? addr['town'] ?? addr['village'];
@@ -150,13 +152,15 @@ class _MapPickerPageState extends State<MapPickerPage> {
               data['display_name']?.toString() ?? 'Unknown location');
         }
       } else {
-        if (mounted)
+        if (mounted) {
           setState(() => _addressController.text = 'Failed to fetch address');
+        }
       }
     } catch (e) {
       debugPrint("LocationIQ Reverse Error: $e");
-      if (mounted)
+      if (mounted) {
         setState(() => _addressController.text = 'Data processing error');
+      }
     }
   }
 
@@ -313,8 +317,9 @@ class _MapPickerPageState extends State<MapPickerPage> {
                                     icon: const Icon(Icons.clear),
                                     onPressed: () {
                                       _searchController.clear();
-                                      if (mounted)
+                                      if (mounted) {
                                         setState(() => _searchResults = []);
+                                      }
                                     },
                                   )
                                 : null,

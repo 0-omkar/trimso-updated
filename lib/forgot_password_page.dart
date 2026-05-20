@@ -153,7 +153,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   Container(
                     padding: EdgeInsets.all(isDesktop ? 16 : 12),
                     decoration: BoxDecoration(
-                      color: primaryTeal.withOpacity(0.1),
+                      color: primaryTeal.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.lock_reset_rounded,
@@ -266,7 +266,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryTeal,
           elevation: 4,
-          shadowColor: primaryTeal.withOpacity(0.4),
+          shadowColor: primaryTeal.withValues(alpha: 0.4),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
@@ -322,7 +322,7 @@ class _CubeOtpFieldState extends State<_CubeOtpField> {
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   color: isFilled
-                      ? widget.primaryColor.withOpacity(0.05)
+                      ? widget.primaryColor.withValues(alpha: 0.05)
                       : Colors.white,
                   border: Border.all(
                     color: isActive ? widget.primaryColor : Colors.grey[300]!,

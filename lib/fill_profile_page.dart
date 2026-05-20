@@ -294,7 +294,7 @@ class _FillProfilePageState extends State<FillProfilePage> {
       children: [
         CircleAvatar(
           radius: 60,
-          backgroundColor: Colors.white.withOpacity(0.2),
+          backgroundColor: Colors.white.withValues(alpha: 0.2),
           backgroundImage: _profileImage != null
               ? FileImage(_profileImage!)
               : (_existingAvatarUrl != null
@@ -370,7 +370,7 @@ class _FillProfilePageState extends State<FillProfilePage> {
   Widget _buildGlassDropdown(String label, String value, List<String> items,
       Function(String?) onChanged) {
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
       dropdownColor: primaryTeal,
       iconEnabledColor: Colors.white,
       style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),
@@ -387,10 +387,10 @@ class _FillProfilePageState extends State<FillProfilePage> {
       hintStyle: GoogleFonts.poppins(color: Colors.white54, fontSize: 14),
       prefixIcon: Icon(icon, color: Colors.white70, size: 20),
       filled: true,
-      fillColor: Colors.white.withOpacity(0.1),
+      fillColor: Colors.white.withValues(alpha: 0.1),
       enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.2))),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2))),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: Colors.white)),

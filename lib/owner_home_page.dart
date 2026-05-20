@@ -109,7 +109,7 @@ class _OwnerHomePageState extends State<OwnerHomePage> {
           color: cardBg,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 12,
               offset: const Offset(0, -3),
             ),
@@ -175,7 +175,7 @@ class _NoShopView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
-                  color: accentOrange.withOpacity(0.08),
+                  color: accentOrange.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.storefront_rounded,
@@ -324,7 +324,7 @@ class _DashboardTabState extends State<_DashboardTab>
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.7),
+      barrierColor: Colors.black.withValues(alpha: 0.7),
       builder: (dialogCtx) => WillPopScope(
         onWillPop: () async => false,
         child: Dialog(
@@ -336,7 +336,7 @@ class _DashboardTabState extends State<_DashboardTab>
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: accentOrange.withOpacity(0.3),
+                  color: accentOrange.withValues(alpha: 0.3),
                   blurRadius: 40,
                   spreadRadius: 4,
                   offset: const Offset(0, 8),
@@ -374,7 +374,7 @@ class _DashboardTabState extends State<_DashboardTab>
                       Text(
                         widget.selectedShop['name'] ?? '',
                         style: GoogleFonts.poppins(
-                          color: Colors.white.withOpacity(0.85),
+                          color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 13,
                         ),
                       ),
@@ -726,7 +726,7 @@ class _DashboardTabState extends State<_DashboardTab>
                         contentPadding: const EdgeInsets.symmetric(vertical: 4),
                         leading: CircleAvatar(
                           backgroundColor: isSelected
-                              ? accentOrange.withOpacity(0.15)
+                              ? accentOrange.withValues(alpha: 0.15)
                               : borderLight,
                           child: Text(
                             shop['name'][0].toUpperCase(),
@@ -753,7 +753,7 @@ class _DashboardTabState extends State<_DashboardTab>
                     ListTile(
                       contentPadding: const EdgeInsets.symmetric(vertical: 4),
                       leading: CircleAvatar(
-                        backgroundColor: accentOrange.withOpacity(0.1),
+                        backgroundColor: accentOrange.withValues(alpha: 0.1),
                         child: const Icon(Icons.add_business_rounded,
                             color: accentOrange),
                       ),
@@ -888,7 +888,7 @@ class _DashboardTabState extends State<_DashboardTab>
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -1004,7 +1004,7 @@ class _DashboardTabState extends State<_DashboardTab>
         padding: const EdgeInsets.symmetric(vertical: 60),
         child: Column(
           children: [
-            Icon(icon, size: 64, color: textGray.withOpacity(0.4)),
+            Icon(icon, size: 64, color: textGray.withValues(alpha: 0.4)),
             const SizedBox(height: 16),
             Text(
               message,
@@ -1183,7 +1183,7 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -1286,7 +1286,7 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 64, color: textGray.withOpacity(0.4)),
+          Icon(icon, size: 64, color: textGray.withValues(alpha: 0.4)),
           const SizedBox(height: 16),
           Text(message,
               style: GoogleFonts.poppins(fontSize: 16, color: textGray)),
@@ -1444,7 +1444,7 @@ class _MyShopTabState extends State<_MyShopTab> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 12,
                       offset: const Offset(0, 6)),
                 ],
@@ -1464,7 +1464,7 @@ class _MyShopTabState extends State<_MyShopTab> {
                     ),
                     child: imageUrl.isEmpty
                         ? Icon(Icons.storefront_rounded,
-                            size: 40, color: textGray.withOpacity(0.6))
+                            size: 40, color: textGray.withValues(alpha: 0.6))
                         : null,
                   ),
                   const SizedBox(width: 20),
@@ -1636,7 +1636,7 @@ class _StatCard extends StatelessWidget {
         border: Border.all(color: borderLight, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 15,
             offset: const Offset(0, 6),
           ),
@@ -1692,7 +1692,7 @@ class _MenuCard extends StatelessWidget {
           border: Border.all(color: borderLight, width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.08),
+              color: color.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 5),
             ),
@@ -1704,7 +1704,7 @@ class _MenuCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 28),
@@ -1813,7 +1813,7 @@ class _ManageServicesSheetState extends State<_ManageServicesSheet> {
                             leading: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: accentOrange.withOpacity(0.1),
+                                color: accentOrange.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Icon(Icons.content_cut_rounded,
@@ -1989,7 +1989,8 @@ class _ManageStaffSheetState extends State<_ManageStaffSheet> {
                                 const EdgeInsets.symmetric(vertical: 8),
                             leading: CircleAvatar(
                               radius: 26,
-                              backgroundColor: accentOrange.withOpacity(0.15),
+                              backgroundColor:
+                                  accentOrange.withValues(alpha: 0.15),
                               child: Text(
                                 (member['name'] as String?)
                                         ?.substring(0, 1)
@@ -2112,7 +2113,7 @@ class _BookingCard extends StatelessWidget {
         border: Border.all(color: borderLight, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -2123,7 +2124,7 @@ class _BookingCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             decoration: BoxDecoration(
-              color: accentOrange.withOpacity(0.07),
+              color: accentOrange.withValues(alpha: 0.07),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(20)),
             ),

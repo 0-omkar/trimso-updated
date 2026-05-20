@@ -73,7 +73,7 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
       context: context,
       start: _startTime ?? const TimeOfDay(hour: 9, minute: 0),
       end: _endTime ?? const TimeOfDay(hour: 21, minute: 0),
-      disabledColor: Colors.grey.withOpacity(0.3),
+      disabledColor: Colors.grey.withValues(alpha: 0.3),
       strokeWidth: 4,
       ticks: 24,
       ticksOffset: -7,
@@ -81,7 +81,7 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
       ticksColor: Colors.grey,
       backgroundColor: Colors.white,
       handlerColor: const Color(0xFF147D73),
-      selectedColor: const Color(0xFF147D73).withOpacity(0.2),
+      selectedColor: const Color(0xFF147D73).withValues(alpha: 0.2),
     );
 
     if (range != null && mounted) {
@@ -174,11 +174,11 @@ class _OpeningHoursEditorPageState extends State<OpeningHoursEditorPage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: const Color(0xFF147D73).withOpacity(0.4),
+                      color: const Color(0xFF147D73).withValues(alpha: 0.4),
                       width: 2),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF147D73).withOpacity(0.08),
+                      color: const Color(0xFF147D73).withValues(alpha: 0.08),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
