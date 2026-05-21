@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'signin_page.dart';
 import 'signup_page.dart';
-import 'main.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -14,7 +14,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final bool _isLoading = false;
+  bool _isLoading = false;
 
   static const Color primaryTeal = Color(0xFF147D73);
   static const Color lightTeal = Color(0xFF34D195);
@@ -22,6 +22,39 @@ class _LoginPageState extends State<LoginPage> {
 
   static const String _webClientId =
       '294768462523-ijkd535a5g4q86sfg7eg9q43i65g9sv6.apps.googleusercontent.com';
+
+  Future<void> _appleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
+
+      final idToken = credential.identityToken;
+      if (idToken == null) {
+        throw Exception("Apple Sign-In identity token is null.");
+      }
+
+      await Supabase.instance.client.auth.signInWithIdToken(
+        provider: OAuthProvider.apple,
+        idToken: idToken,
+      );
+    } catch (e) {
+      debugPrint("Apple sign-in error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Apple sign-in failed: $e")),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   Future<void> _googleSignIn() async {
     try {
@@ -108,6 +141,12 @@ class _LoginPageState extends State<LoginPage> {
                       else
                         Column(
                           children: [
+                            _SocialPillButton(
+                              svgString: _appleSvg,
+                              text: 'Continue with Apple',
+                              onTap: _appleSignIn,
+                            ),
+                            const SizedBox(height: 15),
                             _SocialPillButton(
                               svgString: _facebookSvg,
                               text: 'Continue with Facebook',
@@ -256,7 +295,9 @@ class _SocialPillButton extends StatelessWidget {
   }
 }
 
+const String _appleSvg =
+    '''<svg viewBox="0 0 24 24" fill="black" xmlns="http://www.w3.org/2000/svg"><path d="M18.71 19.5C17.88 20.74 17 21.95 15.66 21.97C14.32 22 13.89 21.18 12.37 21.18C10.84 21.18 10.37 21.95 9.1 22C7.79 22.05 6.8 20.68 5.96 19.48C4.25 17 2.94 12.45 4.7 9.39C5.57 7.87 7.13 6.91 8.82 6.88C10.1 6.86 11.32 7.75 12.11 7.75C12.89 7.75 14.37 6.68 15.92 6.84C16.57 6.87 18.39 7.1 19.56 8.82C19.47 8.88 17.39 10.1 17.41 12.63C17.44 15.65 20.06 16.66 20.1 16.67C20.08 16.74 19.67 18.11 18.71 19.5M15.97 4.17C16.63 3.37 17.07 2.28 16.95 1C15.85 1.04 14.51 1.73 13.72 2.66C13.07 3.42 12.5 4.54 12.64 5.8C13.86 5.89 15.11 5.2 15.97 4.17Z"/></svg>''';
 const String _googleSvg =
     '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>''';
 const String _facebookSvg =
-    '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#1877F2" d="M24 0C10.7 0 0 10.7 0 24c0 12 8.8 21.9 20.2 23.7V30.9h-6.1v-6.9h6.1v-5.3c0-6 3.6-9.3 9-9.3 2.6 0 5.3.5 5.3.5v5.9h-3c-3 0-3.9 1.9-3.9 3.8v4.5h6.6l-1.1 6.9h-5.5v16.8C39.2 45.9 48 36 48 24c0-13.3-10.7-24-24-24z"/><path fill="#FFF" d="M30.6 30.9l1.1-6.9h-6.6v-4.5c0-1.9.9-3.8 3.9-3.8h3v-5.9s-2.7-.5-5.3-.5c-5.4 0-9 3.3-9 9.3v5.3h-6.1v6.9h6.1v16.8c1.2.2 2.5.3 3.8.3 1.3 0 2.6-.1 3.8-.3V30.9h5.3z"/></svg>''';
+    '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#1877F2" d="M24 0C10.7 0 0 10.7 0 24c0 12 8.8 21.9 20.2 23.7V30.9h-6.1v-6.9h6.1v-5.3c0-6 3.6-9.3 9-9.3 2.6 0 5.3.5 5.3.5v5.9h-3c-3 0-3.9 1.9-3.9 3.8v4.5h6.6l-1.1 6.9h-5.5v16.8C39.2 45.9 48 36 48 24c0-13.3-10.7-24-24-24z"/><path fill="#FFF" d="M30.6 30.9l1.1-6.9h-6.6v-4.5c0-1.9.9-3.8 3.9-3.8h3v-5.9s-2.7-.5-5.3-.5c-5.4 0-9 3.3-9 9.3v5.3h-6.1v-6.9h6.1v16.8c1.2.2 2.5.3 3.8.3 1.3 0 2.6-.1 3.8-.3V30.9h5.3z"/></svg>''';

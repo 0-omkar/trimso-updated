@@ -7,9 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
-import 'home_page.dart';
-import 'login_page.dart';
-import 'barber_shop_details_page.dart';
 import 'main.dart';
 
 class FillProfilePage extends StatefulWidget {
@@ -169,11 +166,15 @@ class _FillProfilePageState extends State<FillProfilePage> {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       });
 
-      final fcmToken = await FirebaseMessaging.instance.getToken();
-      if (fcmToken != null) {
-        await Supabase.instance.client.from('profiles').update({
-          'fcm_token': fcmToken,
-        }).eq('id', user.id);
+      try {
+        final fcmToken = await FirebaseMessaging.instance.getToken();
+        if (fcmToken != null) {
+          await Supabase.instance.client.from('profiles').update({
+            'fcm_token': fcmToken,
+          }).eq('id', user.id);
+        }
+      } catch (e) {
+        debugPrint("Error retrieving or saving FCM token: $e");
       }
 
       if (mounted) {

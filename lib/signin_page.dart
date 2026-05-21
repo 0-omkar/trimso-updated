@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'login_page.dart';
 
-import 'home_page.dart';
 import 'signup_page.dart';
 import 'forgot_password_page.dart';
 import 'main.dart';

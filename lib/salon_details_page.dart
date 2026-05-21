@@ -60,18 +60,40 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
 
   Future<void> _fetchReviewsPreview() async {
     try {
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      List<String> blockedUserIds = [];
+
+      if (currentUser != null) {
+        try {
+          final blockResponse = await Supabase.instance.client
+              .from('blocked_users')
+              .select('blocked_id')
+              .eq('blocker_id', currentUser.id);
+          blockedUserIds = List<String>.from(
+            (blockResponse as List).map((b) => b['blocked_id'].toString())
+          );
+        } catch (e) {
+          debugPrint("Note: blocked_users table query failed in details preview: $e");
+        }
+      }
+
       final response = await Supabase.instance.client
           .from('reviews')
           .select('*, profiles(full_name)')
           .eq('salon_id', widget.salon['id'])
-          .order('created_at', ascending: false)
-          .limit(3);
+          .order('created_at', ascending: false);
 
       final data = List<Map<String, dynamic>>.from(response);
 
+      // Filter out reviews left by blocked users
+      final filteredData = data.where((review) {
+        final reviewUserId = review['user_id']?.toString();
+        return !blockedUserIds.contains(reviewUserId);
+      }).take(3).toList();
+
       if (mounted) {
         setState(() {
-          _reviews = data;
+          _reviews = filteredData;
           _isLoadingReviews = false;
         });
       }

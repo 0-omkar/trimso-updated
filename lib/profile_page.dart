@@ -99,6 +99,149 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _confirmAccountDeletion() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        bool isDeleting = false;
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              backgroundColor: Colors.white,
+              title: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 28),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "Delete Account",
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red.shade800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Are you sure you want to delete your account?",
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                      color: textDark,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "This action is permanent and cannot be undone. All your bookings, profile settings, and account data will be permanently wiped.",
+                    style: GoogleFonts.poppins(
+                      color: textGray,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                  if (isDeleting) ...[
+                    const SizedBox(height: 20),
+                    const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: isDeleting
+                  ? []
+                  : [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          "Cancel",
+                          style: GoogleFonts.poppins(
+                            color: textGray,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        ),
+                        onPressed: () async {
+                          setState(() {
+                            isDeleting = true;
+                          });
+                          try {
+                            final user = Supabase.instance.client.auth.currentUser;
+                            if (user != null) {
+                              try {
+                                // Attempt calling the database RPC function to completely wipe auth.users and profile records
+                                await Supabase.instance.client.rpc('delete_user_account');
+                              } catch (rpcError) {
+                                debugPrint("RPC deletion failed, falling back to profile record deletion: $rpcError");
+                                // Fallback: Delete profile record to at least clear public data
+                                await Supabase.instance.client
+                                    .from('profiles')
+                                    .delete()
+                                    .eq('id', user.id);
+                              }
+                            }
+                            await Supabase.instance.client.auth.signOut();
+
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              Navigator.pushAndRemoveUntil(
+                                context,
+                                MaterialPageRoute(builder: (_) => const LoginPage()),
+                                (route) => false,
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text("Account successfully deleted."),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              setState(() {
+                                isDeleting = false;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text("Error deleting account: $e"),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        child: Text(
+                          "Delete",
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _goToEditProfile() {
     Navigator.push(
       context,
@@ -322,6 +465,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   _menuItem(
                       Icons.help_outline, "Help & Support", _showHelpSupport),
                   _menuItem(Icons.info_outline, "About Us", _showAboutUs),
+                  _menuItem(Icons.delete_forever, "Delete Account", _confirmAccountDeletion, color: Colors.red),
                   _menuItem(Icons.logout, "Logout", () => _logout(context),
                       color: Colors.red.shade600),
                 ],

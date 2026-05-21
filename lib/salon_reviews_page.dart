@@ -34,8 +34,28 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
     _fetchReviews();
   }
 
+  List<String> _blockedUserIds = [];
+
   Future<void> _fetchReviews() async {
     try {
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      
+      // 1. Fetch blocked user IDs for the current user
+      if (currentUser != null) {
+        try {
+          final blockResponse = await Supabase.instance.client
+              .from('blocked_users')
+              .select('blocked_id')
+              .eq('blocker_id', currentUser.id);
+          _blockedUserIds = List<String>.from(
+            (blockResponse as List).map((b) => b['blocked_id'].toString())
+          );
+        } catch (e) {
+          debugPrint("Note: blocked_users table query failed (it might not exist yet): $e");
+        }
+      }
+
+      // 2. Fetch the reviews
       final response = await Supabase.instance.client
           .from('reviews')
           .select('*, profiles(full_name)')
@@ -44,17 +64,25 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
 
       final data = List<Map<String, dynamic>>.from(response);
 
+      // 3. Filter out reviews left by blocked users
+      final filteredData = data.where((review) {
+        final reviewUserId = review['user_id']?.toString();
+        return !_blockedUserIds.contains(reviewUserId);
+      }).toList();
+
       double total = 0;
-      if (data.isNotEmpty) {
-        for (var r in data) {
+      if (filteredData.isNotEmpty) {
+        for (var r in filteredData) {
           total += (r['rating'] as num).toDouble();
         }
-        _averageRating = total / data.length;
+        _averageRating = total / filteredData.length;
+      } else {
+        _averageRating = 0.0;
       }
 
       if (mounted) {
         setState(() {
-          _reviews = data;
+          _reviews = filteredData;
           _isLoading = false;
         });
       }
@@ -62,6 +90,216 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
       debugPrint("Error fetching reviews: $e");
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _reportReview(Map<String, dynamic> review) {
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please log in to report content")),
+      );
+      return;
+    }
+
+    final List<String> reasons = [
+      "Spam or Misleading",
+      "Harassment or Abuse",
+      "Inappropriate Content / Obscenity",
+      "Hate Speech",
+      "Other"
+    ];
+    String selectedReason = reasons[0];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 12.0),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  "Report Review",
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold,
+                    color: textDark,
+                    fontSize: 18,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Select a reason for flagging this review:",
+                  style: GoogleFonts.poppins(color: textGray, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                StatefulBuilder(
+                  builder: (context, setInnerState) {
+                    return DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      initialValue: selectedReason,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      items: reasons.map((r) {
+                        return DropdownMenuItem<String>(
+                          value: r,
+                          child: Text(
+                            r, 
+                            style: GoogleFonts.poppins(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setInnerState(() {
+                            selectedReason = val;
+                          });
+                        }
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(
+                        "Cancel",
+                        style: GoogleFonts.poppins(color: textGray, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        try {
+                          await Supabase.instance.client.from('flagged_content').insert({
+                            'reporter_id': currentUser.id,
+                            'review_id': review['id'],
+                            'reason': selectedReason,
+                          });
+
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Thank you. The review has been flagged for moderation."),
+                                backgroundColor: primaryTeal,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          debugPrint("Report failed: $e");
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text("Failed to flag review. Check if flagged_content table SQL is executed in Supabase."),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      child: Text(
+                        "Flag",
+                        style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _blockUser(String blockedUserId, String blockedUserName) {
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please log in to block users")),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          "Block User?",
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: textDark),
+        ),
+        content: Text(
+          "Are you sure you want to block $blockedUserName? You will no longer see reviews or comments left by this user.",
+          style: GoogleFonts.poppins(color: textGray, fontSize: 14, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              "Cancel",
+              style: GoogleFonts.poppins(color: textGray, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await Supabase.instance.client.from('blocked_users').insert({
+                  'blocker_id': currentUser.id,
+                  'blocked_id': blockedUserId,
+                });
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text("$blockedUserName has been blocked."),
+                      backgroundColor: primaryTeal,
+                    ),
+                  );
+                  _fetchReviews(); // Reload to apply filter
+                }
+              } catch (e) {
+                debugPrint("Block failed: $e");
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("Failed to block user. Check if blocked_users table SQL is executed in Supabase."),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
+            },
+            child: Text(
+              "Block",
+              style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showAddReviewSheet() {
@@ -202,6 +440,9 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
                             final name = profile['full_name'] ?? 'Anonymous';
                             final date = DateTime.parse(review['created_at']);
                             final rating = review['rating'] as num;
+                            
+                            final currentUser = Supabase.instance.client.auth.currentUser;
+                            final isOwnReview = currentUser != null && review['user_id'] == currentUser.id;
 
                             return Container(
                               padding: const EdgeInsets.all(16),
@@ -284,6 +525,39 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
                                           ],
                                         ),
                                       ),
+                                      if (!isOwnReview && currentUser != null)
+                                        PopupMenuButton<String>(
+                                          icon: const Icon(Icons.more_vert_rounded, color: textGray, size: 20),
+                                          onSelected: (value) {
+                                            if (value == 'report') {
+                                              _reportReview(review);
+                                            } else if (value == 'block') {
+                                              _blockUser(review['user_id']?.toString() ?? '', name);
+                                            }
+                                          },
+                                          itemBuilder: (context) => [
+                                            const PopupMenuItem(
+                                              value: 'report',
+                                              child: Row(
+                                                children: [
+                                                  Icon(Icons.flag_outlined, color: Colors.red, size: 20),
+                                                  SizedBox(width: 8),
+                                                  Text("Report Review"),
+                                                ],
+                                              ),
+                                            ),
+                                            const PopupMenuItem(
+                                              value: 'block',
+                                              child: Row(
+                                                children: [
+                                                  Icon(Icons.block_outlined, color: Colors.red, size: 20),
+                                                  SizedBox(width: 8),
+                                                  Text("Block User"),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                     ],
                                   ),
                                   if (review['comment'] != null &&
@@ -334,6 +608,47 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
   int _selectedRating = 0;
   final TextEditingController _commentCtrl = TextEditingController();
   bool _isSubmitting = false;
+  bool _isLoadingExisting = true;
+  int? _existingReviewId;
+  bool _isEditing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchExistingReview();
+  }
+
+  Future<void> _fetchExistingReview() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() => _isLoadingExisting = false);
+      return;
+    }
+
+    try {
+      final response = await Supabase.instance.client
+          .from('reviews')
+          .select()
+          .eq('salon_id', widget.salonId)
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (response != null && mounted) {
+        setState(() {
+          _existingReviewId = response['id'];
+          _selectedRating = (response['rating'] as num).toInt();
+          _commentCtrl.text = response['comment']?.toString() ?? '';
+          _isEditing = true;
+          _isLoadingExisting = false;
+        });
+      } else {
+        if (mounted) setState(() => _isLoadingExisting = false);
+      }
+    } catch (e) {
+      debugPrint("Error fetching existing review: $e");
+      if (mounted) setState(() => _isLoadingExisting = false);
+    }
+  }
 
   Future<void> _submitReview() async {
     if (_selectedRating == 0) {
@@ -348,19 +663,26 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
     final user = Supabase.instance.client.auth.currentUser!;
 
     try {
-      await Supabase.instance.client.from('reviews').insert({
-        'salon_id': widget.salonId,
-        'user_id': user.id,
-        'rating': _selectedRating,
-        'comment': _commentCtrl.text.trim(),
-      });
+      if (_isEditing && _existingReviewId != null) {
+        await Supabase.instance.client.from('reviews').update({
+          'rating': _selectedRating,
+          'comment': _commentCtrl.text.trim(),
+        }).eq('id', _existingReviewId!);
+      } else {
+        await Supabase.instance.client.from('reviews').insert({
+          'salon_id': widget.salonId,
+          'user_id': user.id,
+          'rating': _selectedRating,
+          'comment': _commentCtrl.text.trim(),
+        });
+      }
 
       if (mounted) {
         Navigator.pop(context);
         widget.onReviewAdded();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text("Review submitted!"),
+            content: Text(_isEditing ? "Review updated!" : "Review submitted!"),
             backgroundColor: primaryTeal,
           ),
         );
@@ -384,107 +706,122 @@ class _AddReviewSheetState extends State<_AddReviewSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final width = size.width;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 50,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                "Rate your experience",
-                style: GoogleFonts.poppins(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: textDark,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  return IconButton(
-                    onPressed: () =>
-                        setState(() => _selectedRating = index + 1),
-                    icon: Icon(
-                      index < _selectedRating
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
-                      color: accentOrange,
-                      size: 40,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              20, 
+              16, 
+              20, 
+              24 + MediaQuery.of(context).viewInsets.bottom
+            ),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: _isLoadingExisting
+                ? const SizedBox(
+                    height: 200,
+                    child: Center(
+                      child: CircularProgressIndicator(color: primaryTeal),
                     ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _commentCtrl,
-                maxLines: 4,
-                style: GoogleFonts.poppins(fontSize: 15, color: textDark),
-                decoration: InputDecoration(
-                  hintText: "Share your experience (optional)",
-                  hintStyle: GoogleFonts.poppins(color: textGray, fontSize: 15),
-                  filled: true,
-                  fillColor: Colors.grey[100],
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.all(16),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submitReview,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryTeal,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                    elevation: 0,
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : Text(
-                          "Submit Review",
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                  )
+                : SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 50,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
-                ),
-              ),
-            ],
+                        const SizedBox(height: 24),
+                        Text(
+                          _isEditing ? "Edit your review" : "Rate your experience",
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(5, (index) {
+                            return IconButton(
+                              onPressed: () =>
+                                  setState(() => _selectedRating = index + 1),
+                              icon: Icon(
+                                index < _selectedRating
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                                color: accentOrange,
+                                size: 40,
+                              ),
+                            );
+                          }),
+                        ),
+                        const SizedBox(height: 24),
+                        TextField(
+                          controller: _commentCtrl,
+                          maxLines: 4,
+                          style: GoogleFonts.poppins(fontSize: 15, color: textDark),
+                          decoration: InputDecoration(
+                            hintText: "Share your experience (optional)",
+                            hintStyle: GoogleFonts.poppins(color: textGray, fontSize: 15),
+                            filled: true,
+                            fillColor: Colors.grey[100],
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.all(16),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: ElevatedButton(
+                            onPressed: _isSubmitting ? null : _submitReview,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primaryTeal,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16)),
+                              elevation: 0,
+                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    height: 24,
+                                    width: 24,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.5,
+                                    ),
+                                  )
+                                : Text(
+                                    _isEditing ? "Update Review" : "Submit Review",
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -62,18 +63,20 @@ Future<void> main() async {
     debugPrint("❌ Firebase initialization failed: $e");
   }
 
-  FlutterCallkitIncoming.onEvent.listen((CallEvent? event) async {
-    switch (event?.event) {
-      case Event.actionCallAccept:
-        debugPrint('✅ Barber Accepted the Booking!');
-        break;
-      case Event.actionCallDecline:
-        debugPrint('❌ Barber Declined the Booking!');
-        break;
-      default:
-        break;
-    }
-  });
+  if (Platform.isAndroid) {
+    FlutterCallkitIncoming.onEvent.listen((CallEvent? event) async {
+      switch (event?.event) {
+        case Event.actionCallAccept:
+          debugPrint('✅ Barber Accepted the Booking!');
+          break;
+        case Event.actionCallDecline:
+          debugPrint('❌ Barber Declined the Booking!');
+          break;
+        default:
+          break;
+      }
+    });
+  }
 
   runApp(const MyApp());
 }
