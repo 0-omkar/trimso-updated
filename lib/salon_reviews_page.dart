@@ -64,10 +64,25 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
 
       final data = List<Map<String, dynamic>>.from(response);
 
-      // 3. Filter out reviews left by blocked users
+      // 3. Filter out reviews left by blocked users or flagged/hidden reviews (unless it's the currentUser's own review)
       final filteredData = data.where((review) {
         final reviewUserId = review['user_id']?.toString();
-        return !_blockedUserIds.contains(reviewUserId);
+        
+        // Blocked check
+        if (_blockedUserIds.contains(reviewUserId)) return false;
+
+        // Moderation check: Hide review if is_hidden = true or moderation_status is pending/flagged
+        // EXCEPT if the review belongs to the current logged-in user (so they can see their own review status)
+        final isOwnReview = currentUser != null && reviewUserId == currentUser.id;
+        final isHidden = review['is_hidden'] == true || 
+            review['moderation_status'] == 'pending' || 
+            review['moderation_status'] == 'flagged';
+        
+        if (isHidden && !isOwnReview) {
+          return false;
+        }
+        
+        return true;
       }).toList();
 
       double total = 0;
@@ -188,19 +203,21 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
                       onPressed: () async {
                         Navigator.pop(ctx);
                         try {
+                          // 1. Insert into flagged_content
                           await Supabase.instance.client.from('flagged_content').insert({
                             'reporter_id': currentUser.id,
                             'review_id': review['id'],
                             'reason': selectedReason,
                           });
 
+                          // 2. Hide review and mark pending
+                          await Supabase.instance.client.from('reviews').update({
+                            'is_hidden': true,
+                            'moderation_status': 'pending',
+                          }).eq('id', review['id']);
+
                           if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text("Thank you. The review has been flagged for moderation."),
-                                backgroundColor: primaryTeal,
-                              ),
-                            );
+                            _showFlaggedConfirmationDialog();
                           }
                         } catch (e) {
                           debugPrint("Report failed: $e");
@@ -223,6 +240,82 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showFlaggedConfirmationDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: primaryTeal.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: primaryTeal,
+                  size: 48,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                "Review Flagged",
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                  color: textDark,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                "Thank you. We have temporarily hidden this review and sent it to our moderation team. We investigate all flags within 24 hours.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  color: textGray,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryTeal,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _fetchReviews(); // Reload list to apply new filter immediately
+                  },
+                  child: Text(
+                    "Got it",
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

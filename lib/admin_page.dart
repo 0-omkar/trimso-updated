@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'barber_shop_details_page.dart';
 import 'login_page.dart';
+import 'admin_moderation_page.dart';
 
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
@@ -26,7 +27,7 @@ class _AdminPageState extends State<AdminPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _searchCtrl.addListener(() {
       setState(() => _searchQuery = _searchCtrl.text.toLowerCase());
     });
@@ -254,6 +255,7 @@ class _AdminPageState extends State<AdminPage>
             _buildUserList(isDesktop, size),
             _buildShopList(isDesktop, size),
             _buildRevenueTab(),
+            const AdminModerationQueueView(isEmbedded: true),
           ],
         ),
       ),
@@ -385,6 +387,7 @@ class _AdminPageState extends State<AdminPage>
                     Tab(text: "Users"),
                     Tab(text: "Shops"),
                     Tab(text: "Revenue"),
+                    Tab(text: "Moderation"),
                   ],
                 ),
               ],

@@ -6,6 +6,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'barber_shop_details_page.dart';
 import 'profile_page.dart';
 import 'opening_hours_editor.dart';
+import 'owner_moderation_tracker.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 const Color accentOrange = Color(0xFF147D73);
@@ -1600,6 +1601,91 @@ class _MyShopTabState extends State<_MyShopTab> {
                   },
                 ),
               ],
+            ),
+            const SizedBox(height: 24),
+            Text(
+              "Moderation Settings",
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: textDark,
+              ),
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const OwnerModerationTrackerPage(),
+                  ),
+                );
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.orange.shade50, Colors.orange.shade100.withValues(alpha: 0.5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.orange.shade200, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.orange.shade200.withValues(alpha: 0.15),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: const BoxDecoration(
+                        color: Colors.orange,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.flag_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Flagged Reviews Tracker",
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: textDark,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "Track reviews you flagged and their moderation status.",
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: textGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: textGray,
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 40),
           ],

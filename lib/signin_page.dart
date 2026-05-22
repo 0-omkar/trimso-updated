@@ -6,6 +6,7 @@ import 'signup_page.dart';
 import 'forgot_password_page.dart';
 import 'main.dart';
 import 'admin_page.dart';
+import 'admin_dashboard.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -35,12 +36,56 @@ class _SignInPageState extends State<SignInPage> {
 
     if (email == 'inex.cooper@gmail.com' && password == 'Abc@12345') {
       debugPrint("🚀 Hardcoded Admin triggered!");
+      setState(() => _isLoading = true);
+      try {
+        AuthResponse authRes;
+        try {
+          authRes = await Supabase.instance.client.auth.signInWithPassword(
+            email: email,
+            password: password,
+          );
+        } on AuthException catch (e) {
+          if (e.message.contains('Invalid login credentials') || e.code == 'invalid_credentials') {
+            // Auto-sign up inex.cooper if not exists in Supabase auth
+            authRes = await Supabase.instance.client.auth.signUp(
+              email: email,
+              password: password,
+            );
+          } else {
+            rethrow;
+          }
+        }
 
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const AdminPage()),
-        (route) => false,
-      );
+        if (authRes.user != null) {
+          // Upsert the profile to guarantee the user is marked as an 'admin' in the database
+          await Supabase.instance.client.from('profiles').upsert({
+            'id': authRes.user!.id,
+            'email': email,
+            'full_name': 'Admin User',
+            'user_type': 'admin',
+          }, onConflict: 'id');
+        }
+
+        if (mounted) {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => const AdminNavigationWrapper()),
+            (route) => false,
+          );
+        }
+      } catch (e) {
+        debugPrint("Error initializing hardcoded admin auth: $e");
+        // Fallback to local bypass in case database connection fails or email confirmation is required
+        if (mounted) {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => const AdminNavigationWrapper()),
+            (route) => false,
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
+      }
       return;
     }
 

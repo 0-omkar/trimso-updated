@@ -6,6 +6,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'admin_page.dart';
 import 'login_page.dart';
+import 'admin_moderation_page.dart';
 
 class AdminNavigationWrapper extends StatefulWidget {
   const AdminNavigationWrapper({super.key});
@@ -97,69 +98,107 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final startDate = _getStartDate();
     final startIso = startDate?.toUtc().toIso8601String();
 
-    var revenueQuery = _supabase
-        .from('bookings')
-        .select('price, addons')
-        .eq('status', 'completed');
-
-    if (startIso != null) {
-      revenueQuery = revenueQuery.gte('created_at', startIso);
-    }
-
-    final revenueRows = await revenueQuery;
     double totalRevenue = 0.0;
-    for (final row in revenueRows) {
-      totalRevenue += (row['price'] as num?)?.toDouble() ?? 0.0;
-      final addons = row['addons'] as List<dynamic>? ?? [];
-      for (var addon in addons) {
-        if (addon['status'] == 'accepted') {
-          totalRevenue += (addon['price'] as num?)?.toDouble() ?? 0.0;
+    int totalBookings = 0;
+    double avgBooking = 0.0;
+    List<dynamic> shopRevenueList = [];
+    int usersCount = 0;
+    int salonsCount = 0;
+    int flaggedCount = 0;
+
+    // 1. Fetch Revenue
+    try {
+      var revenueQuery = _supabase
+          .from('bookings')
+          .select('price, addons')
+          .eq('status', 'completed');
+
+      if (startIso != null) {
+        revenueQuery = revenueQuery.gte('created_at', startIso);
+      }
+
+      final revenueRows = await revenueQuery;
+      for (final row in revenueRows) {
+        totalRevenue += (row['price'] as num?)?.toDouble() ?? 0.0;
+        final addons = row['addons'] as List<dynamic>? ?? [];
+        for (var addon in addons) {
+          if (addon['status'] == 'accepted') {
+            totalRevenue += (addon['price'] as num?)?.toDouble() ?? 0.0;
+          }
         }
       }
+    } catch (e) {
+      debugPrint("❌ Error fetching total revenue statistics: $e");
     }
 
-    var bookingQuery =
-        _supabase.from('bookings').select('id').neq('status', 'cancelled');
+    // 2. Fetch Bookings
+    try {
+      var bookingQuery =
+          _supabase.from('bookings').select('id').neq('status', 'cancelled');
 
-    if (startIso != null) {
-      bookingQuery = bookingQuery.gte('created_at', startIso);
+      if (startIso != null) {
+        bookingQuery = bookingQuery.gte('created_at', startIso);
+      }
+
+      final bookingRows = await bookingQuery;
+      totalBookings = bookingRows.length;
+      avgBooking = totalBookings > 0 ? totalRevenue / totalBookings : 0.0;
+    } catch (e) {
+      debugPrint("❌ Error fetching bookings count statistics: $e");
     }
 
-    final bookingRows = await bookingQuery;
-    final totalBookings = bookingRows.length;
+    // 3. Fetch Shop Revenue
+    try {
+      var shopRevenueQuery = _supabase
+          .from('bookings')
+          .select('salon_id, price, barber_shops!inner(name)')
+          .eq('status', 'completed');
 
-    double avgBooking = totalBookings > 0 ? totalRevenue / totalBookings : 0.0;
+      if (startIso != null) {
+        shopRevenueQuery = shopRevenueQuery.gte('created_at', startIso);
+      }
 
-    var shopRevenueQuery = _supabase
-        .from('bookings')
-        .select('salon_id, price, barber_shops!inner(name)')
-        .eq('status', 'completed');
+      final shopRevenueRows = await shopRevenueQuery;
 
-    if (startIso != null) {
-      shopRevenueQuery = shopRevenueQuery.gte('created_at', startIso);
+      final Map<String, Map<String, dynamic>> shopMap = {};
+      for (final row in shopRevenueRows) {
+        final salonId = row['salon_id']?.toString();
+        if (salonId == null) continue;
+
+        final name = ((row['barber_shops'] as Map?) ?? {})['name'] as String? ??
+            'Unknown Salon';
+        final price = (row['price'] as num?)?.toDouble() ?? 0.0;
+
+        shopMap.putIfAbsent(salonId, () => {'name': name, 'total_revenue': 0.0});
+        shopMap[salonId]!['total_revenue'] =
+            (shopMap[salonId]!['total_revenue'] as double) + price;
+      }
+
+      shopRevenueList = shopMap.values.toList();
+    } catch (e) {
+      debugPrint("❌ Error fetching shop revenue statistics: $e");
     }
 
-    final shopRevenueRows = await shopRevenueQuery;
-
-    final Map<String, Map<String, dynamic>> shopMap = {};
-    for (final row in shopRevenueRows) {
-      final salonId = row['salon_id']?.toString();
-      if (salonId == null) continue;
-
-      final name = ((row['barber_shops'] as Map?) ?? {})['name'] as String? ??
-          'Unknown Salon';
-      final price = (row['price'] as num?)?.toDouble() ?? 0.0;
-
-      shopMap.putIfAbsent(salonId, () => {'name': name, 'total_revenue': 0.0});
-      shopMap[salonId]!['total_revenue'] =
-          (shopMap[salonId]!['total_revenue'] as double) + price;
+    // 4. Fetch Users Count
+    try {
+      usersCount = (await _supabase.from('profiles').select('id')).length;
+    } catch (e) {
+      debugPrint("❌ Error fetching profiles count statistics: $e");
     }
 
-    final shopRevenueList = shopMap.values.toList();
+    // 5. Fetch Salons Count
+    try {
+      salonsCount = (await _supabase.from('barber_shops').select('id')).length;
+    } catch (e) {
+      debugPrint("❌ Error fetching barber shops count statistics: $e");
+    }
 
-    final usersCount = (await _supabase.from('profiles').select('id')).length;
-    final salonsCount =
-        (await _supabase.from('barber_shops').select('id')).length;
+    // 6. Fetch Flagged Content Count
+    try {
+      flaggedCount = (await _supabase.from('flagged_content').select('id')).length;
+    } catch (e) {
+      debugPrint("❌ Error fetching flagged content count: $e");
+    }
 
     return {
       'totalRevenue': totalRevenue,
@@ -168,6 +207,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       'shopRevenue': shopRevenueList,
       'users': usersCount,
       'salons': salonsCount,
+      'flagged': flaggedCount,
     };
   }
 
@@ -403,26 +443,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           SpinKitPulsingGrid(color: primaryTeal, size: 50.0));
                 }
 
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Text(
-                        "Error loading data\n${snapshot.error.toString().split('\n').first}",
-                        style: const TextStyle(color: Colors.red, fontSize: 16),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  );
-                }
+                final hasError = snapshot.hasError;
+                final Map<String, dynamic> data = hasError
+                    ? {
+                        'totalRevenue': 0.0,
+                        'totalBookings': 0,
+                        'avgBooking': 0.0,
+                        'shopRevenue': [],
+                        'users': 0,
+                        'salons': 0,
+                        'flagged': 0,
+                      }
+                    : (snapshot.data ??
+                        {
+                          'totalRevenue': 0.0,
+                          'totalBookings': 0,
+                          'avgBooking': 0.0,
+                          'shopRevenue': [],
+                          'users': 0,
+                          'salons': 0,
+                          'flagged': 0,
+                        });
 
-                final data = snapshot.data!;
                 final revenue = data['totalRevenue'] as double;
                 final bookings = data['totalBookings'] as int;
                 final avg = data['avgBooking'] as double;
                 final shops = data['shopRevenue'] as List<dynamic>;
                 final users = data['users'] as int? ?? 0;
                 final salons = data['salons'] as int? ?? 0;
+                final flagged = data['flagged'] as int? ?? 0;
 
                 final hasData = shops.isNotEmpty && revenue > 0;
 
@@ -436,6 +485,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (hasError)
+                            _buildWarningBanner(
+                              snapshot.error.toString().split('\n').first,
+                              width,
+                            ),
                           Row(
                             children: [
                               Expanded(
@@ -484,13 +538,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ],
                           ),
                           SizedBox(height: (height * 0.015).clamp(12.0, 20.0)),
-                          _StatCard(
-                            "Total Salons",
-                            "$salons",
-                            Icons.storefront,
-                            primaryTeal,
-                            width,
-                            fullWidth: true,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _StatCard(
+                                  "Total Salons",
+                                  "$salons",
+                                  Icons.storefront,
+                                  primaryTeal,
+                                  width,
+                                ),
+                              ),
+                            ],
                           ),
                           SizedBox(height: (height * 0.03).clamp(20.0, 32.0)),
                           Container(
@@ -663,6 +722,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ),
                           SizedBox(height: (height * 0.04).clamp(24.0, 40.0)),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const AdminModerationPage()),
+                              );
+                            },
+                            child: _StatCard(
+                              "Flagged Reviews",
+                              "$flagged",
+                              Icons.gavel_rounded,
+                              const Color(0xFFEF4444),
+                              width,
+                            ),
+                          ),
+                          SizedBox(height: (height * 0.02).clamp(12.0, 20.0)),
                           SizedBox(
                             width: double.infinity,
                             height: (height * 0.07).clamp(50.0, 60.0),
@@ -684,6 +760,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               onPressed: _showCreateAnnouncementDialog,
                             ),
                           ),
+                          SizedBox(height: (height * 0.02).clamp(12.0, 20.0)),
+                          SizedBox(
+                            width: double.infinity,
+                            height: (height * 0.07).clamp(50.0, 60.0),
+                            child: ElevatedButton.icon(
+                              icon: Icon(Icons.gavel_rounded,
+                                  size: (width * 0.06).clamp(24.0, 28.0)),
+                              label: Text(
+                                "Review Moderation Queue",
+                                style: TextStyle(
+                                    fontSize:
+                                        (width * 0.038).clamp(14.0, 16.0)),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFF59E0B),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => const AdminModerationPage()),
+                                );
+                              },
+                            ),
+                          ),
                           SizedBox(height: (height * 0.04).clamp(24.0, 40.0)),
                         ],
                       ),
@@ -691,6 +795,55 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWarningBanner(String errorText, double width) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFCA5A5), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.red.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: Color(0xFFEF4444), size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Database Connectivity Warning",
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF991B1B),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "Some statistics could not be loaded: $errorText. The dashboard has degraded gracefully and all administrative operations remain fully functional.",
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF7F1D1D),
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -513,11 +513,15 @@ class BookingCard extends StatelessWidget {
       }
 
       onUpdate();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Booking cancelled")));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("Booking cancelled")));
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Error: $e")));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text("Error: $e")));
+      }
     }
   }
 
@@ -568,11 +572,15 @@ class BookingCard extends StatelessWidget {
       }
 
       onUpdate();
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Reschedule request sent")));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Reschedule request sent")));
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Error: $e")));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text("Error: $e")));
+      }
     }
   }
 
@@ -583,7 +591,7 @@ class BookingCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) {
+        builder: (dialogCtx, setDialogState) {
           return AlertDialog(
             title: const Text("Request Reschedule"),
             content: SingleChildScrollView(
@@ -596,14 +604,14 @@ class BookingCard extends StatelessWidget {
                     trailing: const Icon(Icons.calendar_today),
                     onTap: () async {
                       final date = await showDatePicker(
-                        context: context,
+                        context: dialogCtx,
                         initialDate: selectedDateTime,
                         firstDate: DateTime.now(),
                         lastDate: DateTime.now().add(const Duration(days: 30)),
                       );
-                      if (date != null) {
+                      if (date != null && dialogCtx.mounted) {
                         final time = await showTimePicker(
-                          context: context,
+                          context: dialogCtx,
                           initialTime: TimeOfDay.fromDateTime(selectedDateTime),
                         );
                         if (time != null) {

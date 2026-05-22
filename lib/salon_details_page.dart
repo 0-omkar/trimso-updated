@@ -85,10 +85,25 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
 
       final data = List<Map<String, dynamic>>.from(response);
 
-      // Filter out reviews left by blocked users
+      // Filter out reviews left by blocked users or flagged/hidden reviews (unless it's the currentUser's own review)
       final filteredData = data.where((review) {
         final reviewUserId = review['user_id']?.toString();
-        return !blockedUserIds.contains(reviewUserId);
+        
+        // Blocked check
+        if (blockedUserIds.contains(reviewUserId)) return false;
+
+        // Moderation check: Hide review if is_hidden = true or moderation_status is pending/flagged
+        // EXCEPT if the review belongs to the current logged-in user (so they can see their own review status)
+        final isOwnReview = currentUser != null && reviewUserId == currentUser.id;
+        final isHidden = review['is_hidden'] == true || 
+            review['moderation_status'] == 'pending' || 
+            review['moderation_status'] == 'flagged';
+        
+        if (isHidden && !isOwnReview) {
+          return false;
+        }
+        
+        return true;
       }).take(3).toList();
 
       if (mounted) {
@@ -193,14 +208,34 @@ class _SalonDetailsPageState extends State<SalonDetailsPage> {
     if (widget.salon['reviews'] != null &&
         widget.salon['reviews'] is List &&
         (widget.salon['reviews'] as List).isNotEmpty) {
-      final reviewsList = widget.salon['reviews'] as List;
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      final reviewsList = (widget.salon['reviews'] as List).where((r) {
+        final reviewUserId = r['user_id']?.toString();
+        
+        // Hide review if is_hidden = true or moderation_status is pending/flagged
+        // EXCEPT if the review belongs to the current logged-in user
+        final isOwnReview = currentUser != null && reviewUserId == currentUser.id;
+        final isHidden = r['is_hidden'] == true || 
+            r['moderation_status'] == 'pending' || 
+            r['moderation_status'] == 'flagged';
+        
+        if (isHidden && !isOwnReview) {
+          return false;
+        }
+        return true;
+      }).toList();
+
       reviewCount = reviewsList.length;
 
-      double totalRating = 0;
-      for (var r in reviewsList) {
-        totalRating += (r['rating'] as num?)?.toDouble() ?? 0.0;
+      if (reviewCount > 0) {
+        double totalRating = 0;
+        for (var r in reviewsList) {
+          totalRating += (r['rating'] as num?)?.toDouble() ?? 0.0;
+        }
+        rating = totalRating / reviewCount;
+      } else {
+        rating = (widget.salon['rating'] as num?)?.toDouble() ?? 0.0;
       }
-      rating = totalRating / reviewCount;
     } else {
       rating = (widget.salon['rating'] as num?)?.toDouble() ?? 0.0;
     }
