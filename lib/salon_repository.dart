@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _kCacheKey = 'cached_salon_list';
-
 const _kCacheTtlMs = 15 * 60 * 1000;
 const _kCacheTimestampKey = 'cached_salon_list_ts';
 
@@ -19,14 +18,24 @@ class SalonRepository {
     String search = '',
     int limit = 20,
   }) async {
+    // If the cache is fresh and we're not searching, return cached data to save bandwidth
+    if (search.isEmpty && await isCacheFresh()) {
+      final cached = await _readCache();
+      if (cached.isNotEmpty) {
+        debugPrint('[SalonRepository] Returning cached salon list (cache is fresh).');
+        return _sortSalonsByPromotion(cached);
+      }
+    }
+
     try {
       final data =
           await _fetchFromNetwork(gender: gender, search: search, limit: limit);
       await _writeCache(data);
-      return data;
+      return _sortSalonsByPromotion(data);
     } catch (e) {
       debugPrint('[SalonRepository] Network error, falling back to cache: $e');
-      return _readCache();
+      final cached = await _readCache();
+      return _sortSalonsByPromotion(cached);
     }
   }
 
@@ -35,14 +44,16 @@ class SalonRepository {
     required String search,
   }) async {
     try {
-      return await _fetchFromNetwork(gender: gender, search: search, limit: 50);
+      final data = await _fetchFromNetwork(gender: gender, search: search, limit: 50);
+      return _sortSalonsByPromotion(data);
     } catch (e) {
       debugPrint('[SalonRepository] Search network error: $e');
 
       final cached = await _readCache();
-      if (search.isEmpty) return cached;
+      final sorted = _sortSalonsByPromotion(cached);
+      if (search.isEmpty) return sorted;
       final q = search.toLowerCase();
-      return cached.where((s) {
+      return sorted.where((s) {
         return (s['name'] ?? '').toString().toLowerCase().contains(q) ||
             (s['address'] ?? '').toString().toLowerCase().contains(q);
       }).toList();
@@ -114,6 +125,9 @@ class SalonRepository {
                 'reviews': s['reviews'],
                 'shop_phone': s['shop_phone'],
                 'owner_id': s['owner_id'],
+                'total_reviews': s['total_reviews'],
+                'promotion_tier': s['promotion_tier'],
+                'promotion_expires_at': s['promotion_expires_at'],
               })
           .toList();
       await prefs.setString(_kCacheKey, jsonEncode(slim));
@@ -135,5 +149,60 @@ class SalonRepository {
       debugPrint('[SalonRepository] Cache read error: $e');
       return [];
     }
+  }
+
+  List<Map<String, dynamic>> _sortSalonsByPromotion(List<Map<String, dynamic>> salons) {
+    final List<Map<String, dynamic>> list = List<Map<String, dynamic>>.from(salons);
+    
+    list.sort((a, b) {
+      // 1. Resolve promotion status with auto-expiration check
+      final tierA = _getEffectivePromotionTier(a);
+      final tierB = _getEffectivePromotionTier(b);
+
+      final weights = {
+        'elite': 3,
+        'premium': 2,
+        'basic': 1,
+        'none': 0,
+      };
+
+      final weightA = weights[tierA] ?? 0;
+      final weightB = weights[tierB] ?? 0;
+
+      final diff = weightB.compareTo(weightA);
+      if (diff != 0) return diff;
+
+      // 2. Secondary fallback: rating (highest first)
+      final ratingA = (a['rating'] as num?)?.toDouble() ?? 0.0;
+      final ratingB = (b['rating'] as num?)?.toDouble() ?? 0.0;
+      final ratingDiff = ratingB.compareTo(ratingA);
+      if (ratingDiff != 0) return ratingDiff;
+
+      // 3. Tertiary fallback: total reviews (highest first)
+      final reviewsA = (a['total_reviews'] as num?)?.toInt() ?? 0;
+      final reviewsB = (b['total_reviews'] as num?)?.toInt() ?? 0;
+      return reviewsB.compareTo(reviewsA);
+    });
+
+    return list;
+  }
+
+  String _getEffectivePromotionTier(Map<String, dynamic> salon) {
+    final tier = salon['promotion_tier']?.toString() ?? 'none';
+    if (tier == 'none') return 'none';
+
+    final expStr = salon['promotion_expires_at'];
+    if (expStr == null) return 'none';
+
+    try {
+      final expiresAt = DateTime.parse(expStr.toString());
+      if (expiresAt.isBefore(DateTime.now())) {
+        return 'none';
+      }
+    } catch (_) {
+      return 'none';
+    }
+
+    return tier;
   }
 }

@@ -99,6 +99,18 @@ class MyApp extends StatelessWidget {
             .copyWith(secondary: primaryTeal),
         useMaterial3: true,
       ),
+      builder: (context, child) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () {
+            final FocusScopeNode currentFocus = FocusScope.of(context);
+            if (!currentFocus.hasPrimaryFocus && currentFocus.focusedChild != null) {
+              FocusManager.instance.primaryFocus?.unfocus();
+            }
+          },
+          child: child,
+        );
+      },
       home: const SplashScreen(),
     );
   }

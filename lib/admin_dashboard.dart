@@ -699,10 +699,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                               borderData:
                                                   FlBorderData(show: false),
                                             ),
-                                            swapAnimationDuration:
+                                            duration:
                                                 const Duration(
                                                     milliseconds: 600),
-                                            swapAnimationCurve:
+                                            curve:
                                                 Curves.fastOutSlowIn,
                                           )
                                         : Center(

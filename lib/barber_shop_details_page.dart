@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'map_page.dart';
-import 'barber_dashboard_page.dart';
 import 'owner_home_page.dart';
 
 class BarberShopDetailsPage extends StatefulWidget {
@@ -323,9 +322,6 @@ class _BarberShopDetailsPageState extends State<BarberShopDetailsPage> {
         }));
   }
 
-  void _removeStaff(int index) {
-    setState(() => _staff.removeAt(index));
-  }
 
   Future<void> _openMap() async {
     final result = await Navigator.push(context,

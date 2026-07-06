@@ -5,7 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'signup_page.dart';
 import 'forgot_password_page.dart';
 import 'main.dart';
-import 'admin_page.dart';
 import 'admin_dashboard.dart';
 
 class SignInPage extends StatefulWidget {
@@ -134,8 +133,6 @@ class _SignInPageState extends State<SignInPage> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-
     return Scaffold(
       body: Container(
         width: double.infinity,

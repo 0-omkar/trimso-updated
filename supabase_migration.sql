@@ -63,3 +63,51 @@ USING (
     WHERE profiles.id = auth.uid() AND profiles.user_type = 'admin'
   )
 );
+
+-- ====================================================================
+-- MOBILE SUBSCRIPTION (IAP) PROMOTION SYSTEM SCHEMA
+-- ====================================================================
+
+-- 1. Create custom enum type for promotion tiers (safely check first)
+DO $$ 
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'promotion_tier_type') THEN
+    CREATE TYPE promotion_tier_type AS ENUM ('none', 'basic', 'premium', 'elite');
+  END IF;
+END $$;
+
+-- 2. Add promotion status columns to barber_shops table
+ALTER TABLE barber_shops 
+ADD COLUMN IF NOT EXISTS promotion_tier promotion_tier_type DEFAULT 'none',
+ADD COLUMN IF NOT EXISTS promotion_expires_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
+
+-- 3. Create the owner_subscriptions table for audit logging
+CREATE TABLE IF NOT EXISTS owner_subscriptions (
+  id BIGSERIAL PRIMARY KEY,
+  owner_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  salon_id BIGINT REFERENCES barber_shops(id) ON DELETE CASCADE NOT NULL,
+  tier promotion_tier_type NOT NULL,
+  status TEXT NOT NULL, -- 'active', 'expired', 'past_due', 'cancelled'
+  purchase_source TEXT NOT NULL, -- 'apple', 'google', or 'mock'
+  purchase_token TEXT NOT NULL UNIQUE, -- Transaction ID (Apple/Google) or Unique Mock Token
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+-- 4. Enable Row Level Security (RLS) on owner_subscriptions
+ALTER TABLE owner_subscriptions ENABLE ROW LEVEL SECURITY;
+
+-- 5. RLS Policies
+-- Owners can read their own subscriptions
+DROP POLICY IF EXISTS "Allow owners to view own subscriptions" ON owner_subscriptions;
+CREATE POLICY "Allow owners to view own subscriptions" 
+ON owner_subscriptions FOR SELECT TO authenticated
+USING (auth.uid() = owner_id);
+
+-- Only backend (service_role) can insert/update subscription logs
+DROP POLICY IF EXISTS "Service role absolute write access" ON owner_subscriptions;
+CREATE POLICY "Service role absolute write access" 
+ON owner_subscriptions FOR ALL TO service_role
+USING (true) WITH CHECK (true);
+

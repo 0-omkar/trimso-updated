@@ -28,7 +28,6 @@ class _FillProfilePageState extends State<FillProfilePage> {
 
   static const Color primaryTeal = Color(0xFF147D73);
   static const Color lightTeal = Color(0xFF34D195);
-  static const Color accentOrange = Color(0xFFF59E0B);
 
   String? _fullPhoneNumber;
   String? _existingPhone;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
+import 'salon_repository.dart';
 
 const Color primaryTeal = Color(0xFF147D73);
 const Color accentOrange = Color(0xFFF59E0B);
@@ -215,6 +216,9 @@ class _SalonReviewsPageState extends State<SalonReviewsPage> {
                             'is_hidden': true,
                             'moderation_status': 'pending',
                           }).eq('id', review['id']);
+
+                          // Clear the local cache to force a fresh fetch of salon rating statistics
+                          await SalonRepository.instance.clearCache();
 
                           if (mounted) {
                             _showFlaggedConfirmationDialog();

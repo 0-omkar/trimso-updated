@@ -135,8 +135,10 @@ class _SignUpPageState extends State<SignUpPage> {
       );
     } catch (e) {
       debugPrint("Google signup error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Google sign up failed. Try again.")));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Google sign up failed. Try again.")));
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -152,8 +154,10 @@ class _SignUpPageState extends State<SignUpPage> {
       );
     } catch (e) {
       debugPrint("Facebook signup error: $e");
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Error: $e")));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text("Error: $e")));
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -161,8 +165,6 @@ class _SignUpPageState extends State<SignUpPage> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-
     return Scaffold(
       body: Container(
         width: double.infinity,

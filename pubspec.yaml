@@ -54,6 +54,7 @@ dependencies:
   http: any
   flutter_spinkit: ^5.2.2
   shared_preferences: ^2.3.2
+  in_app_purchase: ^3.2.0
   flutter_dotenv: ^5.2.1
   flutter_callkit_incoming: ^3.0.0
   uuid: ^4.5.3

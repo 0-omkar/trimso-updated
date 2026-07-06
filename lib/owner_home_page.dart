@@ -7,6 +7,7 @@ import 'barber_shop_details_page.dart';
 import 'profile_page.dart';
 import 'opening_hours_editor.dart';
 import 'owner_moderation_tracker.dart';
+import 'promotion_page.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 const Color accentOrange = Color(0xFF147D73);
@@ -101,7 +102,10 @@ class _OwnerHomePageState extends State<OwnerHomePage> {
               : _AcceptedBookingsTab(selectedShop: _selectedShop!),
           _selectedShop == null
               ? _NoShopView(onRefresh: _loadAllShops)
-              : _MyShopTab(selectedShop: _selectedShop!),
+              : _MyShopTab(
+                  selectedShop: _selectedShop!,
+                  onRefresh: _loadAllShops,
+                ),
           const ProfilePage(),
         ],
       ),
@@ -326,8 +330,8 @@ class _DashboardTabState extends State<_DashboardTab>
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.7),
-      builder: (dialogCtx) => WillPopScope(
-        onWillPop: () async => false,
+      builder: (dialogCtx) => PopScope(
+        canPop: false,
         child: Dialog(
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1299,7 +1303,8 @@ class _AcceptedBookingsTabState extends State<_AcceptedBookingsTab> {
 
 class _MyShopTab extends StatefulWidget {
   final Map<String, dynamic> selectedShop;
-  const _MyShopTab({required this.selectedShop});
+  final VoidCallback? onRefresh;
+  const _MyShopTab({required this.selectedShop, this.onRefresh});
 
   @override
   State<_MyShopTab> createState() => _MyShopTabState();
@@ -1328,6 +1333,7 @@ class _MyShopTabState extends State<_MyShopTab> {
   }
 
   Future<void> _fetchShopStats() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     try {
       final shopId = widget.selectedShop['id'];
@@ -1670,6 +1676,101 @@ class _MyShopTabState extends State<_MyShopTab> {
                           const SizedBox(height: 4),
                           Text(
                             "Track reviews you flagged and their moderation status.",
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: textGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: textGray,
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              "Marketing & Promotions",
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: textDark,
+              ),
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PromotionPage(
+                      salonId: int.parse(shop['id'].toString()),
+                      salonName: shop['name']?.toString() ?? 'My Salon',
+                    ),
+                  ),
+                ).then((_) {
+                  if (mounted) {
+                    _fetchShopStats();
+                    widget.onRefresh?.call();
+                  }
+                });
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.teal.shade50, Colors.teal.shade100.withValues(alpha: 0.5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.teal.shade200, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.teal.shade200.withValues(alpha: 0.15),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF147D73),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.rocket_launch_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Promote Your Salon",
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: textDark,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            shop['promotion_tier'] != null && shop['promotion_tier'] != 'none'
+                                ? "Active plan: ${shop['promotion_tier'].toString().toUpperCase()}"
+                                : "Subscribe to promotion tiers and boost your search ranking.",
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               color: textGray,
